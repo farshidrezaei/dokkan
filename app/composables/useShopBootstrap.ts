@@ -20,7 +20,7 @@ export function useShopBootstrap() {
       configurationStore.updateConfiguration(state.configuration)
       configurationStore.hasWeeklyBackup = state.hasWeeklyBackup
       configurationStore.setLocked(state.isLocked)
-      applyThemeMode(state.configuration.themeMode, state.configuration.customThemeTokens)
+      applyThemeMode(state.configuration.themeMode)
     } finally {
       configurationStore.isBootstrapping = false
     }
@@ -73,7 +73,7 @@ export function useShopBootstrap() {
       input: payload
     })
     configurationStore.updateConfiguration(updated)
-    applyThemeMode(updated.themeMode, updated.customThemeTokens)
+    applyThemeMode(updated.themeMode)
     return updated
   }
 

@@ -1,6 +1,7 @@
 use crate::domain::error::ApplicationError;
 use crate::domain::models::{
     CustomerHistory, CustomerInput, CustomerLedgerAdjustmentInput, CustomerRecord,
+    CustomerSearchFilter, CustomerSearchResult,
 };
 use crate::domain::validation::{
     validate_customer_input, validate_customer_ledger_adjustment, validate_required_text,
@@ -14,6 +15,20 @@ pub fn list_customers(
     include_archived: bool,
 ) -> Result<Vec<CustomerRecord>, ApplicationError> {
     customer_repository::list_customers(database_handle, include_archived)
+}
+
+pub fn search_customers(
+    database_handle: &DatabaseHandle,
+    filter: CustomerSearchFilter,
+) -> Result<CustomerSearchResult, ApplicationError> {
+    customer_repository::search_customers(database_handle, &filter)
+}
+
+pub fn find_customer_by_phone(
+    database_handle: &DatabaseHandle,
+    phone_number: &str,
+) -> Result<Option<CustomerRecord>, ApplicationError> {
+    customer_repository::find_customer_by_phone(database_handle, phone_number)
 }
 
 pub fn save_customer(
@@ -60,4 +75,12 @@ pub fn get_customer_history(
         recent_sales,
         repair_tickets,
     })
+}
+
+pub fn permanently_delete_customer(
+    database_handle: &DatabaseHandle,
+    customer_id: &str,
+) -> Result<(), ApplicationError> {
+    validate_required_text(customer_id, 1, 80)?;
+    customer_repository::permanently_delete_customer(database_handle, customer_id)
 }

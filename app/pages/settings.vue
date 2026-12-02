@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TabsItem } from '@nuxt/ui'
-import { ThemeMode, type ThemeColorTokens } from '~/types/domain'
+import { ThemeMode } from '~/types/domain'
 import { changePinSchema, updateShopConfigurationSchema } from '~/schemas/validation'
 import { useApplicationTheme } from '~/composables/useApplicationTheme'
 import { useShopBootstrap } from '~/composables/useShopBootstrap'
@@ -18,7 +18,7 @@ const enum SettingsTab {
 
 const { t } = useI18n()
 const configurationStore = useShopConfigurationStore()
-const { activeThemeMode, readComputedThemeTokens, applyThemeMode } = useApplicationTheme()
+const { activeThemeMode, applyThemeMode } = useApplicationTheme()
 const { updateShopConfiguration, changeOwnerPin } = useShopBootstrap()
 const { notifySuccess, notifyError } = useApplicationNotifications()
 
@@ -54,7 +54,6 @@ const profileFormState = reactive<ShopProfileFormState>({
   backupRetentionWeeks: configurationStore.configuration.backupRetentionWeeks,
   autoLockMinutes: configurationStore.configuration.autoLockMinutes
 })
-const customTokens = ref<ThemeColorTokens>(readComputedThemeTokens())
 
 const pinFormState = reactive<SecurityPinFormState>({
   currentPin: '',
@@ -76,7 +75,6 @@ onMounted(() => {
   profileFormState.backupDirectoryPath = current.backupDirectoryPath
   profileFormState.backupRetentionWeeks = current.backupRetentionWeeks
   profileFormState.autoLockMinutes = current.autoLockMinutes
-  customTokens.value = current.customThemeTokens ?? readComputedThemeTokens()
 })
 
 function buildConfigurationPayload() {
@@ -92,21 +90,12 @@ function buildConfigurationPayload() {
     backupRetentionWeeks: Number(profileFormState.backupRetentionWeeks),
     autoLockMinutes: Number(profileFormState.autoLockMinutes),
     themeMode: activeThemeMode.value,
-    customThemeTokens: activeThemeMode.value === ThemeMode.Custom ? customTokens.value : null
+    customThemeTokens: null
   }
 }
 
 function selectThemeMode(mode: ThemeMode): void {
-  if (mode === ThemeMode.Custom) {
-    customTokens.value = configurationStore.configuration.customThemeTokens ?? readComputedThemeTokens()
-    applyThemeMode(ThemeMode.Custom, customTokens.value)
-    return
-  }
   applyThemeMode(mode)
-}
-
-function handleCustomColorUpdate(): void {
-  applyThemeMode(ThemeMode.Custom, customTokens.value)
 }
 
 async function handleBrowseBackupFolder(): Promise<void> {
@@ -173,10 +162,8 @@ async function handleChangePin(): Promise<void> {
     <SettingsThemeSection
       v-if="activeTab === SettingsTab.Appearance"
       :active-theme-mode="activeThemeMode"
-      :custom-tokens="customTokens"
       :is-saving="isSavingProfile"
       @select-mode="selectThemeMode"
-      @update-custom-color="handleCustomColorUpdate"
       @save="handleSaveConfiguration"
     />
 

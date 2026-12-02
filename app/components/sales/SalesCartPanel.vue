@@ -3,7 +3,6 @@ import { PaymentMethod, UNSELECTED_OPTION_SENTINEL, type ProductRecord } from '~
 import { createSaleSchema } from '~/schemas/sales'
 import { validateWithZodSchema } from '~/utils/zodFormValidation'
 import { useShopConfigurationStore } from '~/stores/useShopConfigurationStore'
-import { formatPersianCurrency, formatPersianDigits } from '~/utils/persianNumbers'
 import type { CustomerSearchOption } from '~/utils/customerOptions'
 
 export interface SalesCartLineItem {
@@ -17,6 +16,9 @@ export interface SalesCheckoutFormState {
   paymentMethod: PaymentMethod
   discountAmount: number
   paidAmount: number
+  isSplitPayment: boolean
+  cashPaidAmount: number
+  cardPaidAmount: number
 }
 
 const props = defineProps<{
@@ -38,9 +40,18 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const configurationStore = useShopConfigurationStore()
+useShopConfigurationStore()
 
 const isWalkInSale = ref(true)
+
+watch(
+  [() => props.checkoutFormState.isSplitPayment, () => props.checkoutFormState.cashPaidAmount, () => props.checkoutFormState.cardPaidAmount],
+  ([isSplit, cash, card]) => {
+    if (isSplit) {
+      props.checkoutFormState.paidAmount = Math.max(0, cash) + Math.max(0, card)
+    }
+  }
+)
 
 const selectedCustomerValue = computed<string | undefined>({
   get: () =>
@@ -100,50 +111,12 @@ watch(
       @submit="emit('checkout', false)"
     >
       <div class="flex flex-col gap-2 max-h-60 overflow-y-auto">
-        <div
+        <SalesCartLineRow
           v-for="line in props.cartItems"
           :key="line.product.id"
-          class="p-3 rounded-xl bg-[var(--dk-surface-elevated)] flex flex-col gap-2 dk-tabular-numbers"
-        >
-          <div class="flex items-center justify-between gap-2 min-w-0">
-            <div class="font-semibold truncate flex-1 min-w-0">{{ line.product.name }}</div>
-            <UButton
-              type="button"
-              variant="ghost"
-              color="error"
-              size="sm"
-              icon="i-lucide-trash-2"
-              class="shrink-0"
-              :aria-label="$t('sales.removeLineLabel')"
-              :title="$t('sales.removeLineLabel')"
-              @click="emit('remove-line', line.product.id)"
-            />
-          </div>
-          <div class="grid grid-cols-2 gap-2 items-center">
-            <div class="flex flex-col gap-1 min-w-0">
-              <span class="text-xs text-[var(--dk-muted)]">{{ $t('common.labels.count') }}</span>
-              <UInputNumber
-                v-model="line.quantity"
-                :min="line.product.stockQuantity >= 1 ? 1 : 0.1"
-                :max="line.product.stockQuantity"
-                :step="1"
-                :step-snapping="false"
-                size="sm"
-                class="w-full"
-              />
-            </div>
-            <div class="flex flex-col gap-1 min-w-0">
-              <span class="text-xs text-[var(--dk-muted)]">{{ $t('sales.unitPriceLabel') }}</span>
-              <UInputNumber
-                v-model="line.unitSellingPrice"
-                :min="0"
-                :step="1000"
-                size="sm"
-                class="w-full"
-              />
-            </div>
-          </div>
-        </div>
+          :line="line"
+          @remove="emit('remove-line', line.product.id)"
+        />
       </div>
 
       <div class="p-3 rounded-xl border border-[var(--dk-border)] bg-[var(--dk-surface-elevated)] flex items-center justify-between gap-3">
@@ -182,39 +155,42 @@ watch(
         />
       </UFormField>
 
+      <div class="p-3 rounded-xl border border-[var(--dk-border)] bg-[var(--dk-surface-elevated)] flex items-center justify-between gap-3">
+        <span class="text-sm font-medium">{{ $t('sales.splitPayment.toggleLabel') }}</span>
+        <USwitch v-model="props.checkoutFormState.isSplitPayment" size="lg" />
+      </div>
+
+      <div v-if="props.checkoutFormState.isSplitPayment" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <CommonCurrencyInput
+          v-model="props.checkoutFormState.cashPaidAmount"
+          name="cashPaidAmount"
+          :label="$t('sales.splitPayment.cashAmountLabel')"
+        />
+        <CommonCurrencyInput
+          v-model="props.checkoutFormState.cardPaidAmount"
+          name="cardPaidAmount"
+          :label="$t('sales.splitPayment.cardAmountLabel')"
+        />
+      </div>
+
       <CommonCurrencyInput
         v-model="props.checkoutFormState.discountAmount"
         name="discountAmount"
         :label="$t('sales.discountLabel')"
       />
       <CommonCurrencyInput
+        v-if="!props.checkoutFormState.isSplitPayment"
         v-model="props.checkoutFormState.paidAmount"
         name="paidAmount"
         :label="$t('sales.paidAmountLabel')"
       />
 
-      <div class="flex flex-col gap-1.5 border-t border-[var(--dk-border)] pt-3 dk-tabular-numbers">
-        <div class="flex justify-between text-sm text-[var(--dk-muted)]">
-          <span>{{ $t('sales.subtotalLabel') }}</span>
-          <span>{{ formatPersianCurrency(props.subtotalAmount) }}</span>
-        </div>
-        <div class="flex justify-between text-lg font-bold">
-          <span>{{ $t('sales.payableLabel') }}</span>
-          <span class="text-[var(--dk-primary)]">
-            {{ formatPersianCurrency(props.totalPayableAmount) }} {{ $t(configurationStore.currencyLabelKey) }}
-          </span>
-        </div>
-        <div v-if="props.remainingCreditAmount > 0" class="flex justify-between text-sm text-[var(--dk-danger)]">
-          <span>{{ $t('sales.remainingCreditLabel') }}</span>
-          <span>{{ formatPersianCurrency(props.remainingCreditAmount) }}</span>
-        </div>
-        <div v-if="props.changeDueAmount > 0" class="flex justify-between text-sm font-semibold text-[var(--dk-success)]">
-          <span>{{ $t('sales.changeDueLabel') }}</span>
-          <span>
-            {{ formatPersianCurrency(props.changeDueAmount) }} {{ $t(configurationStore.currencyLabelKey) }}
-          </span>
-        </div>
-      </div>
+      <SalesCartTotals
+        :subtotal-amount="props.subtotalAmount"
+        :total-payable-amount="props.totalPayableAmount"
+        :remaining-credit-amount="props.remainingCreditAmount"
+        :change-due-amount="props.changeDueAmount"
+      />
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
         <UButton

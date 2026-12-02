@@ -6,6 +6,7 @@ pub enum CashflowPeriod {
     Daily,
     Weekly,
     Monthly,
+    Yearly,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -16,6 +17,35 @@ pub struct ExpenseInput {
     pub amount: i64,
     pub notes: Option<String>,
     pub expense_date: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateExpenseInput {
+    pub id: String,
+    pub category: String,
+    pub title: String,
+    pub amount: i64,
+    pub notes: Option<String>,
+    pub expense_date: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InventoryValuationSummary {
+    pub total_products_count: usize,
+    pub total_stock_units: f64,
+    pub total_cost_value: i64,
+    pub total_retail_value: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TopSellingProductStat {
+    pub product_id: String,
+    pub product_name: String,
+    pub total_quantity_sold: f64,
+    pub total_revenue: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]

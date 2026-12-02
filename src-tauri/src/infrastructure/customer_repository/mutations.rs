@@ -1,69 +1,10 @@
+use super::queries::get_customer_by_id;
 use crate::domain::error::ApplicationError;
-use crate::domain::models::{
-    CustomerInput, CustomerLedgerAdjustmentInput, CustomerLedgerEntryRecord, CustomerRecord,
-};
+use crate::domain::models::{CustomerInput, CustomerLedgerAdjustmentInput, CustomerRecord};
 use crate::infrastructure::database::DatabaseHandle;
 use chrono::Utc;
-use rusqlite::{params, OptionalExtension, Row};
+use rusqlite::params;
 use uuid::Uuid;
-
-fn map_customer_row(row: &Row<'_>) -> Result<CustomerRecord, rusqlite::Error> {
-    let archived_int: i64 = row.get(6)?;
-    Ok(CustomerRecord {
-        id: row.get(0)?,
-        full_name: row.get(1)?,
-        phone_number: row.get(2)?,
-        secondary_phone: row.get(3)?,
-        notes: row.get(4)?,
-        balance: row.get(5)?,
-        is_archived: archived_int != 0,
-        created_at: row.get(7)?,
-        updated_at: row.get(8)?,
-    })
-}
-
-pub fn list_customers(
-    database_handle: &DatabaseHandle,
-    include_archived: bool,
-) -> Result<Vec<CustomerRecord>, ApplicationError> {
-    database_handle.with_connection(|connection| {
-        let query = if include_archived {
-            "SELECT id, full_name, phone_number, secondary_phone, notes, balance, is_archived, created_at, updated_at
-             FROM customers
-             ORDER BY is_archived ASC, full_name ASC"
-        } else {
-            "SELECT id, full_name, phone_number, secondary_phone, notes, balance, is_archived, created_at, updated_at
-             FROM customers
-             WHERE is_archived = 0
-             ORDER BY full_name ASC"
-        };
-        let mut statement = connection.prepare(query)?;
-        let rows = statement.query_map([], map_customer_row)?;
-        let mut customers = Vec::new();
-        for row_result in rows {
-            customers.push(row_result?);
-        }
-        Ok(customers)
-    })
-}
-
-pub fn get_customer_by_id(
-    database_handle: &DatabaseHandle,
-    customer_id: &str,
-) -> Result<Option<CustomerRecord>, ApplicationError> {
-    database_handle.with_connection(|connection| {
-        let record = connection
-            .query_row(
-                "SELECT id, full_name, phone_number, secondary_phone, notes, balance, is_archived, created_at, updated_at
-                 FROM customers
-                 WHERE id = ?1",
-                params![customer_id],
-                map_customer_row,
-            )
-            .optional()?;
-        Ok(record)
-    })
-}
 
 pub fn upsert_customer(
     database_handle: &DatabaseHandle,
@@ -83,16 +24,28 @@ pub fn upsert_customer(
         .filter(|value| !value.is_empty())
         .map(ToOwned::to_owned);
 
+    let trimmed_phone = input.phone_number.trim();
     let customer_id = database_handle.with_connection(|connection| {
         match input.id.as_deref().filter(|value| !value.trim().is_empty()) {
             Some(existing_id) => {
+                let duplicate_exists: bool = connection.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM customers WHERE phone_number = ?1 AND id != ?2)",
+                    params![trimmed_phone, existing_id],
+                    |row| row.get(0),
+                )?;
+                if duplicate_exists {
+                    return Err(ApplicationError::Conflict {
+                        translation_key: "errors.customerPhoneDuplicate",
+                    });
+                }
+
                 let updated = connection.execute(
                     "UPDATE customers
                      SET full_name = ?1, phone_number = ?2, secondary_phone = ?3, notes = ?4, updated_at = ?5
                      WHERE id = ?6",
                     params![
                         input.full_name.trim(),
-                        input.phone_number.trim(),
+                        trimmed_phone,
                         secondary_phone,
                         notes,
                         timestamp,
@@ -105,6 +58,17 @@ pub fn upsert_customer(
                 Ok(existing_id.to_string())
             }
             None => {
+                let duplicate_exists: bool = connection.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM customers WHERE phone_number = ?1)",
+                    params![trimmed_phone],
+                    |row| row.get(0),
+                )?;
+                if duplicate_exists {
+                    return Err(ApplicationError::Conflict {
+                        translation_key: "errors.customerPhoneDuplicate",
+                    });
+                }
+
                 let new_id = Uuid::new_v4().to_string();
                 connection.execute(
                     "INSERT INTO customers (id, full_name, phone_number, secondary_phone, notes, balance, is_archived, created_at, updated_at)
@@ -112,7 +76,7 @@ pub fn upsert_customer(
                     params![
                         new_id,
                         input.full_name.trim(),
-                        input.phone_number.trim(),
+                        trimmed_phone,
                         secondary_phone,
                         notes,
                         timestamp
@@ -185,33 +149,33 @@ pub fn record_customer_ledger_adjustment(
         .ok_or_else(|| ApplicationError::NotFound(input.customer_id.clone()))
 }
 
-pub fn list_customer_ledger_entries(
+pub fn permanently_delete_customer(
     database_handle: &DatabaseHandle,
     customer_id: &str,
-) -> Result<Vec<CustomerLedgerEntryRecord>, ApplicationError> {
-    database_handle.with_connection(|connection| {
-        let mut statement = connection.prepare(
-            "SELECT id, customer_id, entry_kind, amount, reference_id, notes, created_at
-             FROM customer_ledger_entries
-             WHERE customer_id = ?1
-             ORDER BY created_at DESC
-             LIMIT 100",
+) -> Result<(), ApplicationError> {
+    database_handle.with_transaction(|transaction| {
+        transaction.execute(
+            "DELETE FROM customer_ledger_entries WHERE customer_id = ?1",
+            params![customer_id],
         )?;
-        let rows = statement.query_map(params![customer_id], |row| {
-            Ok(CustomerLedgerEntryRecord {
-                id: row.get(0)?,
-                customer_id: row.get(1)?,
-                entry_kind: row.get(2)?,
-                amount: row.get(3)?,
-                reference_id: row.get(4)?,
-                notes: row.get(5)?,
-                created_at: row.get(6)?,
-            })
-        })?;
-        let mut entries = Vec::new();
-        for row_result in rows {
-            entries.push(row_result?);
+        transaction.execute(
+            "UPDATE sales SET customer_id = NULL WHERE customer_id = ?1",
+            params![customer_id],
+        )?;
+        transaction.execute(
+            "DELETE FROM repair_parts
+             WHERE repair_ticket_id IN (SELECT id FROM repair_tickets WHERE customer_id = ?1)",
+            params![customer_id],
+        )?;
+        transaction.execute(
+            "DELETE FROM repair_tickets WHERE customer_id = ?1",
+            params![customer_id],
+        )?;
+        let deleted =
+            transaction.execute("DELETE FROM customers WHERE id = ?1", params![customer_id])?;
+        if deleted == 0 {
+            return Err(ApplicationError::NotFound(customer_id.to_string()));
         }
-        Ok(entries)
+        Ok(())
     })
 }

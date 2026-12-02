@@ -26,7 +26,8 @@
     "backup": "پشتیبان‌گیری",
     "settings": "تنظیمات",
     "toggleSidebar": "باز و بسته کردن منو",
-    "skipToMain": "پرش به محتوای اصلی"
+    "skipToMain": "پرش به محتوای اصلی",
+    "invoices": "فاکتورها"
   },
   "common": {
     "actions": {
@@ -51,7 +52,9 @@
       "copy": "کپی",
       "clear": "پاک کردن",
       "details": "جزئیات",
-      "viewAll": "مشاهده همه"
+      "viewAll": "مشاهده همه",
+      "exportCsv": "خروجی اکسل (CSV)",
+      "searchShortcut": "جستجوی سریع (Ctrl+K)"
     },
     "currency": {
       "toman": "تومان",
@@ -84,6 +87,39 @@
     "notifications": {
       "saved": "تغییرات با موفقیت ذخیره شد.",
       "copied": "در حافظه کپی شد."
+    },
+    "pagination": {
+      "previous": "قبلی",
+      "next": "بعدی",
+      "pageInfo": "صفحه {page} از {total}"
+    },
+    "datePicker": {
+      "selectDate": "انتخاب تاریخ",
+      "today": "امروز",
+      "clear": "پاک کردن تاریخ",
+      "months": {
+        "1": "فروردین",
+        "2": "اردیبهشت",
+        "3": "خرداد",
+        "4": "تیر",
+        "5": "مرداد",
+        "6": "شهریور",
+        "7": "مهر",
+        "8": "آبان",
+        "9": "آذر",
+        "10": "دی",
+        "11": "بهمن",
+        "12": "اسفند"
+      },
+      "weekdays": {
+        "0": "ش",
+        "1": "ی",
+        "2": "د",
+        "3": "س",
+        "4": "چ",
+        "5": "پ",
+        "6": "ج"
+      }
     }
   },
   "dashboard": {
@@ -196,7 +232,22 @@
       "attributeKeyPlaceholder": "عنوان ویژگی (مثلاً: ولتاژ)",
       "attributeValuePlaceholder": "مقدار (مثلاً: ۲۲۰ ولت)",
       "addAttribute": "افزودن ویژگی",
-      "removeAttributeLabel": "حذف ویژگی"
+      "removeAttributeLabel": "حذف ویژگی",
+      "sections": {
+        "basic": "اطلاعات پایه",
+        "pricing": "قیمت‌گذاری و سود",
+        "stockAndCodes": "موجودی و کدینگ"
+      },
+      "unitOptions": {
+        "piece": "عدد",
+        "meter": "متر",
+        "kilogram": "کیلوگرم",
+        "pack": "بسته",
+        "pair": "جفت",
+        "custom": "سایر"
+      },
+      "profitMarginLabel": "سود هر واحد",
+      "profitPercentage": "({value}٪)"
     },
     "bulkModal": {
       "title": "بروزرسانی دسته‌ای قیمت (ضد تورم)",
@@ -222,7 +273,32 @@
     },
     "archiveSuccess": "کالا بایگانی شد.",
     "restoreSuccess": "کالا به انبار بازگردانده شد.",
-    "priceHistoryTitle": "تاریخچه تغییرات قیمت"
+    "priceHistoryTitle": "تاریخچه تغییرات قیمت",
+    "stockMovementsTitle": "کاردکس تغییرات موجودی",
+    "stockMovements": {
+      "initial_stock": "موجودی اولیه",
+      "manual_adjustment": "ویرایش دستی",
+      "purchase_in": "فاکتور خرید",
+      "sale_out": "فروش",
+      "sale_void_restore": "ابطال فاکتور",
+      "sale_return": "مرجوعی فروش",
+      "repair_part_out": "مصرف قطعه تعمیر",
+      "repair_part_restore": "حذف قطعه تعمیر",
+      "repair_cancel_restore": "لغو قبض تعمیر"
+    },
+    "purchaseInvoice": {
+      "button": "ثبت فاکتور خرید",
+      "title": "ثبت فاکتور خرید از تامین‌کننده",
+      "supplierLabel": "نام تامین‌کننده / عمده‌فروش",
+      "supplierPlaceholder": "مثلاً الکتریکی پارس",
+      "productLabel": "کالا",
+      "unitPurchasePriceLabel": "قیمت خرید جدید",
+      "addLine": "افزودن به فاکتور",
+      "totalLabel": "جمع فاکتور خرید"
+    },
+    "barcodeLabel": {
+      "printButton": "چاپ برچسب بارکد"
+    }
   },
   "sales": {
     "title": "فروش سریع و صدور فاکتور",
@@ -261,7 +337,30 @@
     "outOfStockBadge": "ناموجود",
     "statusCompleted": "تکمیل‌شده",
     "statusVoided": "باطل‌شده",
-    "removeLineLabel": "حذف کالا از سبد"
+    "removeLineLabel": "حذف کالا از سبد",
+    "parkedCarts": {
+      "parkButton": "نگهداری موقت سبد",
+      "title": "سبدهای معلق",
+      "restore": "بازیابی",
+      "itemCount": "{count} قلم"
+    },
+    "splitPayment": {
+      "toggleLabel": "پرداخت ترکیبی (نقد + کارتخوان)",
+      "cashAmountLabel": "مبلغ نقدی",
+      "cardAmountLabel": "مبلغ کارتخوان / کارت‌به‌کارت"
+    },
+    "searchInvoicesPlaceholder": "جستجو با شماره فاکتور یا نام مشتری...",
+    "partialReturn": {
+      "button": "مرجوعی جزئی",
+      "title": "مرجوعی جزئی اقلام فاکتور",
+      "quantityToReturn": "تعداد مرجوعی",
+      "refundTotalLabel": "جمع مبلغ بازگشتی",
+      "successToast": "مرجوعی کالا با موفقیت ثبت و موجودی بازگردانده شد."
+    },
+    "quickAddProduct": {
+      "title": "بارکد جدید — ثبت سریع کالا",
+      "description": "کالایی با این بارکد یافت نشد. می‌توانید سریع ثبت کنید و به سبد بیفزایید."
+    }
   },
   "repairs": {
     "title": "مدیریت تعمیرات و قبض‌ها",
@@ -312,6 +411,14 @@
       "remainingDebtAfterSettlementLabel": "مانده نسیه به حساب مشتری",
       "saveSettlementButton": "ثبت تحویل و تسویه",
       "closedNotice": "این قبض بسته شده و امکان تغییر وضعیت یا قطعات آن وجود ندارد."
+    },
+    "table": {
+      "ticketNumber": "شماره قبض",
+      "device": "دستگاه و ایراد",
+      "customer": "مشتری",
+      "status": "وضعیت",
+      "totalCost": "هزینه کل",
+      "actions": "عملیات"
     }
   },
   "customers": {
@@ -330,7 +437,10 @@
       "phoneLabel": "شماره موبایل",
       "phonePlaceholder": "۰۹۱۲۳۴۵۶۷۸۹",
       "secondaryPhoneLabel": "شماره تماس دوم (اختیاری)",
-      "notesLabel": "یادداشت درباره مشتری"
+      "notesLabel": "یادداشت درباره مشتری",
+      "duplicatePhoneTitle": "مشتری با این شماره موبایل از قبل وجود دارد",
+      "duplicatePhoneDescription": "مشتری «{name}» با شماره {phone} در سیستم ثبت شده است. نمی‌توانید مشتری تکراری ایجاد کنید.",
+      "selectExistingCustomer": "انتخاب و مشاهده این مشتری"
     },
     "ledger": {
       "balanceLabel": "وضعیت حساب",
@@ -349,14 +459,28 @@
       "repairCreditEntry": "مانده قبض تعمیر (نسیه)",
       "saleVoidReversalEntry": "برگشت بدهی از ابطال فاکتور"
     },
-    "archiveSuccess": "مشتری بایگانی شد."
+    "archiveSuccess": "مشتری بایگانی شد.",
+    "permanentDelete": {
+      "button": "حذف کامل مشتری",
+      "title": "حذف دائمی مشتری و سوابق",
+      "description": "این عملیات غیرقابل بازگشت است. دفترچه حساب و قبض‌های تعمیر مشتری حذف می‌شود (فاکتورهای فروش بدون نام مشتری حفظ می‌شوند).",
+      "confirmKeyword": "حذف"
+    },
+    "table": {
+      "customer": "مشتری",
+      "phone": "شماره تماس",
+      "balance": "مانده حساب",
+      "actions": "عملیات"
+    }
   },
   "reports": {
     "title": "گزارش دخل و خرج",
     "periods": {
       "daily": "روزانه",
       "weekly": "هفتگی",
-      "monthly": "ماهانه"
+      "monthly": "ماهانه",
+      "yearly": "سالانه",
+      "custom": "بازه دلخواه"
     },
     "metrics": {
       "salesIncome": "درآمد فروش کالا",
@@ -383,6 +507,30 @@
         "tools": "ابزار و ملزومات",
         "other": "سایر هزینه‌ها"
       }
+    },
+    "dateRange": {
+      "fromLabel": "از تاریخ",
+      "toLabel": "تا تاریخ",
+      "apply": "اعمال بازه",
+      "customToggle": "بازه دلخواه"
+    },
+    "valuation": {
+      "title": "ارزش ریالی انبار",
+      "costValue": "ارزش به قیمت خرید",
+      "retailValue": "ارزش به قیمت فروش",
+      "totalUnits": "تعداد کل واحدها"
+    },
+    "topSelling": {
+      "title": "پرفروش‌ترین کالاها",
+      "soldCount": "{count} عدد"
+    },
+    "editExpenseTitle": "ویرایش هزینه",
+    "expensesTable": {
+      "title": "عنوان هزینه",
+      "category": "دسته‌بندی",
+      "date": "تاریخ",
+      "amount": "مبلغ",
+      "actions": "عملیات"
     }
   },
   "backup": {
@@ -442,6 +590,66 @@
       "thermal80mm": "فیش‌پرینتر حرارتی ۸۰ میلی‌متری",
       "a5": "کاغذ A5",
       "a4": "کاغذ A4"
+    },
+    "themePresetsTitle": "پالت‌های آماده استاندارد",
+    "themePresets": {
+      "dokkanTeal": "فیروزه‌ای دکان",
+      "royalIndigo": "نیلی کلاسیک",
+      "warmAmber": "کهربایی گرم",
+      "oceanSlate": "شب اقیانوسی"
+    },
+    "themeContrast": {
+      "pass": "کنتراست استاندارد ({ratio}:1)",
+      "low": "کنتراست پایین ({ratio}:1) — خوانایی را افزایش دهید"
+    },
+    "themePreview": {
+      "title": "پیش‌نمایش زنده",
+      "sampleHeading": "نمونه کارت و متن اصلی",
+      "sampleMuted": "متن راهنما و توضیحات ثانویه با کنتراست خوانا",
+      "sampleButton": "دکمه اصلی",
+      "sampleBadge": "برچسب نمونه"
+    },
+    "themeCustomizer": {
+      "presetLabel": "تم آماده",
+      "primaryLabel": "رنگ اصلی",
+      "neutralLabel": "رنگ خنثی",
+      "radiusLabel": "گردی گوشه‌ها",
+      "modeLabel": "حالت نمایش",
+      "presets": {
+        "default": "پیش‌فرض (فیروزه‌ای)",
+        "mono": "مونو (سیاه و سفید)",
+        "cobalt": "کبالت (آبی)",
+        "sky": "آسمانی",
+        "mint": "نعنایی",
+        "iris": "زنبقی (نیلی)",
+        "crimson": "زرشکی",
+        "coral": "مرجانی",
+        "sunset": "غروب (نارنجی)"
+      },
+      "colors": {
+        "black": "مشکی",
+        "red": "قرمز",
+        "orange": "نارنجی",
+        "amber": "کهربایی",
+        "yellow": "زرد",
+        "lime": "لیمویی",
+        "green": "سبز",
+        "emerald": "زمردی",
+        "teal": "فیروزه‌ای",
+        "cyan": "فیروزه‌ای روشن",
+        "sky": "آسمانی",
+        "blue": "آبی",
+        "indigo": "نیلی",
+        "violet": "بنفش",
+        "purple": "ارغوانی",
+        "pink": "صورتی",
+        "rose": "رز",
+        "slate": "سربی",
+        "gray": "خاکستری",
+        "zinc": "نقره‌ای",
+        "neutral": "خنثی",
+        "stone": "سنگی"
+      }
     }
   },
   "print": {
@@ -488,9 +696,30 @@
     "notFound": "مورد درخواستی در پایگاه داده یافت نشد.",
     "duplicateBarcode": "این بارکد قبلاً برای کالای دیگری ثبت شده است.",
     "duplicateCategory": "این دسته‌بندی قبلاً ثبت شده است.",
+    "customerPhoneDuplicate": "مشتری با این شماره موبایل از قبل ثبت شده است.",
     "insufficientStock": "موجودی انبار برای این تعداد کافی نیست.",
     "saleAlreadyVoided": "این فاکتور قبلاً ابطال شده است.",
     "repairTicketClosed": "این قبض تعمیر قبلاً تحویل یا لغو شده و قابل تغییر نیست.",
     "desktopRuntimeRequired": "این بخش فقط در نسخه دسکتاپ دکان فعال است."
+  },
+  "globalSearch": {
+    "title": "جستجوی سریع در دکان",
+    "placeholder": "نام کالا، بارکد، نام یا شماره مشتری، شماره قبض...",
+    "productsSection": "کالاها",
+    "customersSection": "مشتریان",
+    "repairsSection": "قبض‌های تعمیر",
+    "emptyHint": "عبارتی برای جستجو بنویسید"
+  },
+  "invoices": {
+    "title": "مدیریت فاکتورها",
+    "table": {
+      "invoiceNumber": "شماره فاکتور",
+      "customer": "مشتری",
+      "totalAmount": "مبلغ کل",
+      "paidAmount": "پرداختی",
+      "status": "وضعیت",
+      "date": "تاریخ",
+      "actions": "عملیات"
+    }
   }
 }

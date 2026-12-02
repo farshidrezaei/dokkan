@@ -13,12 +13,16 @@ All color, surface, border, and typography decisions flow exclusively through `-
 | `--dk-background` | Main canvas background | `#F8FAFC` | `#0B1120` |
 | `--dk-surface` | Cards, panels, modals (opaque) | `#FFFFFF` | `#111827` |
 | `--dk-surface-elevated` | Sidebar, toolbars, table headers | `#F1F5F9` | `#1E293B` |
+| `--dk-surface-hover` | Interactive hover states on surfaces | `#E2E8F0` | `#293548` |
 | `--dk-border` | Structural 1px borders & dividers | `#CBD5E1` | `#334155` |
+| `--dk-border-subtle` | Soft table row dividers | `#E2E8F0` | `#1E293B` |
 | `--dk-foreground` | Primary high-contrast ink | `#0F172A` | `#F8FAFC` |
 | `--dk-muted` | Secondary labels & metadata | `#475569` | `#94A3B8` |
 | `--dk-primary` | Primary action & active navigation | `#0F766E` | `#14B8A6` |
+| `--dk-primary-hover` | Primary hover state | `#0D9488` | `#2DD4BF` |
 | `--dk-primary-foreground` | Text/icons on `--dk-primary` | `#FFFFFF` | `#042F2E` |
 | `--dk-accent` | Secondary highlight / focus accent | `#1D4ED8` | `#60A5FA` |
+| `--dk-ring` | Global `:focus-visible` ring color | `#0F766E` | `#2DD4BF` |
 | `--dk-success` | Paid, in-stock, ready-for-pickup | `#047857` | `#34D399` |
 | `--dk-warning` | Low stock, stale price alert | `#B45309` | `#FBBF24` |
 | `--dk-danger` | Destructive actions, debt, out-of-stock | `#B91C1C` | `#F87171` |
@@ -39,7 +43,7 @@ All color, surface, border, and typography decisions flow exclusively through `-
 
 ## 3. Component & Surface Contracts
 
-- **Nuxt UI First & Semantic Token Bridge**: Use `UApp`, `USidebar` (`variant="inset"`, `collapsible="icon"`), `UNavigationMenu`, `UForm`, `UFormField`, `UInput`, `UInputNumber`, `USelect`, `USwitch`, `UTabs`, `UTable`, `UEmpty`, `UModal`, `UBadge`, `USkeleton`, `UToast`, `UAlert`, `UCard`, `UColorPicker`. `app/assets/css/main.css` bridges Nuxt UI's semantic CSS tokens (`--ui-primary`, `--ui-bg`, `--ui-bg-elevated`, `--ui-border`, `--ui-text`, `--ui-error`, etc.) directly to `--dk-*` so Light, Dark, and Custom themes flow consistently into every Nuxt UI component.
+- **Nuxt UI First & Semantic Token Bridge**: Use `UApp`, `USidebar` (`variant="inset"`, `collapsible="icon"`), `UNavigationMenu`, `UForm`, `UFormField`, `UInput`, `UInputNumber`, `USelect`, `USwitch`, `UTabs`, `UTable`, `UEmpty`, `UModal`, `UBadge`, `USkeleton`, `UToast`, `UAlert`, `UCard`, `UColorPicker`. `app/assets/css/main.css` bridges Nuxt UI's semantic CSS tokens (`--ui-primary`, `--ui-color-primary-500/600`, `--ui-bg`, `--ui-bg-elevated`, `--ui-bg-accented`, `--ui-border`, `--ui-text`, `--ui-error`, etc.) directly to `--dk-*` and sets `color-scheme: light` / `dark`. `app/utils/themeContrast.ts` provides curated WCAG-compliant `THEME_PRESETS`, auto-detects light/dark mode from background luminance, auto-resolves accessible `--dk-primary-foreground`, and displays live `>= 4.5:1` contrast feedback in `SettingsThemeSection.vue`.
 - **Accessibility & Senior-First UX (`WCAG 2.2 AA`)**:
   - Keyboard skip-to-main link (`#main-content`) in `app/layouts/default.vue` plus `scroll-padding-top` clearance below the pinned `h-12` app bar.
   - All interactive catalog tiles (`SalesProductCatalog`) and chart periods (`CashflowBarChart`) are semantic `<button type="button">` elements with `:focus-visible` rings; decorative icons set `aria-hidden="true"` and icon-only controls carry localized `:aria-label`s.

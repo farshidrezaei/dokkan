@@ -1,49 +1,84 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import type { CustomerRecord } from '~/types/domain'
 import { useCustomers } from '~/composables/useCustomers'
 import { useApplicationNotifications } from '~/composables/useApplicationNotifications'
 import { useShopConfigurationStore } from '~/stores/useShopConfigurationStore'
+import { downloadCsvFile } from '~/utils/csvExport'
 import { formatPersianCurrency, formatPersianDigits } from '~/utils/persianNumbers'
 
+const PAGE_SIZE = 20
+
+const { t } = useI18n()
 const configurationStore = useShopConfigurationStore()
-const { customers, isLoading, refreshCustomers, setCustomerArchived } = useCustomers()
+const {
+  customers,
+  totalCustomersCount,
+  totalReceivablesAmount,
+  isLoading,
+  searchCustomers,
+  setCustomerArchived
+} = useCustomers()
 const { notifyUndoable, notifyError } = useApplicationNotifications()
 
 const searchQuery = ref('')
 const shouldShowDebtorsOnly = ref(false)
 const shouldShowArchived = ref(false)
+const currentPage = ref(1)
 const isFormModalOpen = ref(false)
 const editingCustomer = ref<CustomerRecord | null>(null)
 const selectedCustomerIdForDetails = ref<string | null>(null)
 const isDetailsModalOpen = ref(false)
 
-onMounted(() => {
-  void refreshCustomers(shouldShowArchived.value)
-})
-
-watch(shouldShowArchived, (value) => {
-  void refreshCustomers(value)
-})
-
-const totalReceivables = computed(() =>
-  customers.value.reduce((sum, customer) => sum + Math.max(0, customer.balance), 0)
-)
-
-const filteredCustomers = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return customers.value.filter((customer) => {
-    if (shouldShowDebtorsOnly.value && customer.balance <= 0) {
-      return false
-    }
-    if (!query) {
-      return true
-    }
-    return (
-      customer.fullName.toLowerCase().includes(query) ||
-      customer.phoneNumber.toLowerCase().includes(query)
-    )
+async function loadFilteredCustomers(): Promise<void> {
+  await searchCustomers({
+    includeArchived: shouldShowArchived.value,
+    searchQuery: searchQuery.value.trim() || null,
+    debtorsOnly: shouldShowDebtorsOnly.value,
+    limit: PAGE_SIZE,
+    offset: (currentPage.value - 1) * PAGE_SIZE
   })
+}
+
+onMounted(() => {
+  void loadFilteredCustomers()
 })
+
+watch([searchQuery, shouldShowDebtorsOnly, shouldShowArchived], () => {
+  currentPage.value = 1
+  void loadFilteredCustomers()
+})
+
+watch(currentPage, () => {
+  void loadFilteredCustomers()
+})
+
+const customerColumns = computed<TableColumn<CustomerRecord>[]>(() => [
+  { accessorKey: 'fullName', header: t('customers.table.customer') },
+  {
+    accessorKey: 'phoneNumber',
+    header: t('customers.table.phone'),
+    meta: { class: { td: 'dk-tabular-numbers text-[var(--dk-muted)]' } }
+  },
+  {
+    accessorKey: 'balance',
+    header: t('customers.table.balance'),
+    meta: { class: { th: 'text-end', td: 'text-end dk-tabular-numbers' } }
+  },
+  {
+    id: 'actions',
+    header: t('customers.table.actions'),
+    meta: { class: { th: 'text-end', td: 'text-end' } }
+  }
+])
+
+function handleExportCustomersCsv(): void {
+  downloadCsvFile(
+    'dokkan-customers',
+    [t('customers.form.fullNameLabel'), t('customers.form.phoneLabel'), t('customers.ledger.balanceLabel')],
+    customers.value.map((c) => [c.fullName, c.phoneNumber, c.balance])
+  )
+}
 
 function openAddCustomer(): void {
   editingCustomer.value = null
@@ -77,6 +112,9 @@ async function handleToggleArchive(customer: CustomerRecord): Promise<void> {
   <div class="flex flex-col gap-6 max-w-6xl mx-auto">
     <CommonModulePageHeader title-key="customers.title">
       <template #actions>
+        <UButton color="neutral" variant="outline" size="lg" icon="i-lucide-download" @click="handleExportCustomersCsv">
+          {{ $t('common.actions.exportCsv') }}
+        </UButton>
         <UButton color="primary" size="lg" icon="i-lucide-plus" @click="openAddCustomer">
           {{ $t('customers.addCustomer') }}
         </UButton>
@@ -90,9 +128,9 @@ async function handleToggleArchive(customer: CustomerRecord): Promise<void> {
         </span>
         <span
           class="text-xl font-bold dk-tabular-numbers"
-          :class="totalReceivables > 0 ? 'text-[var(--dk-danger)]' : 'text-[var(--dk-success)]'"
+          :class="totalReceivablesAmount > 0 ? 'text-[var(--dk-danger)]' : 'text-[var(--dk-success)]'"
         >
-          {{ formatPersianCurrency(totalReceivables) }} {{ $t(configurationStore.currencyLabelKey) }}
+          {{ formatPersianCurrency(totalReceivablesAmount) }} {{ $t(configurationStore.currencyLabelKey) }}
         </span>
       </div>
     </UCard>
@@ -114,65 +152,71 @@ async function handleToggleArchive(customer: CustomerRecord): Promise<void> {
     </div>
 
     <UEmpty
-      v-else-if="filteredCustomers.length === 0"
+      v-else-if="customers.length === 0"
       icon="i-lucide-users"
       :title="$t('customers.emptyTitle')"
       :description="$t('customers.emptyDescription')"
       :actions="[{ icon: 'i-lucide-plus', label: $t('customers.addCustomer'), onClick: openAddCustomer }]"
     />
 
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <UCard v-for="customer in filteredCustomers" :key="customer.id">
-        <div class="flex flex-col justify-between gap-4 h-full">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="text-lg font-bold">{{ customer.fullName }}</h3>
-              <p class="text-sm text-[var(--dk-muted)] dk-tabular-numbers">
-                {{ formatPersianDigits(customer.phoneNumber) }}
-              </p>
-            </div>
-            <UBadge
-              :color="customer.balance > 0 ? 'error' : customer.balance < 0 ? 'success' : 'neutral'"
-              variant="subtle"
-              size="md"
-              class="dk-tabular-numbers"
-            >
-              {{ formatPersianCurrency(Math.abs(customer.balance)) }}
-              {{ $t(configurationStore.currencyLabelKey) }}
-            </UBadge>
-          </div>
+    <UCard v-else :ui="{ body: 'p-0 sm:p-0' }">
+      <UTable :data="customers" :columns="customerColumns">
+        <template #fullName-cell="{ row }">
+          <span class="font-bold">{{ row.original.fullName }}</span>
+        </template>
 
-          <div class="flex items-center justify-end gap-2 border-t border-[var(--dk-border)] pt-3">
-            <UButton variant="outline" color="neutral" size="md" @click="openEditCustomer(customer)">
+        <template #phoneNumber-cell="{ row }">
+          {{ formatPersianDigits(row.original.phoneNumber) }}
+        </template>
+
+        <template #balance-cell="{ row }">
+          <UBadge
+            :color="row.original.balance > 0 ? 'error' : row.original.balance < 0 ? 'success' : 'neutral'"
+            variant="subtle"
+            size="md"
+          >
+            {{ formatPersianCurrency(Math.abs(row.original.balance)) }}
+            {{ $t(configurationStore.currencyLabelKey) }}
+          </UBadge>
+        </template>
+
+        <template #actions-cell="{ row }">
+          <div class="flex items-center justify-end gap-1.5">
+            <UButton variant="outline" color="neutral" size="sm" @click="openEditCustomer(row.original)">
               {{ $t('common.actions.edit') }}
             </UButton>
-            <UButton color="primary" size="md" @click="openCustomerDetails(customer.id)">
+            <UButton color="primary" size="sm" @click="openCustomerDetails(row.original.id)">
               {{ $t('common.actions.details') }}
             </UButton>
             <UButton
               variant="ghost"
               color="neutral"
-              size="md"
-              :icon="customer.isArchived ? 'i-lucide-rotate-ccw' : 'i-lucide-archive'"
-              :aria-label="customer.isArchived ? $t('common.actions.restoreArchive') : $t('common.actions.archive')"
-              :title="customer.isArchived ? $t('common.actions.restoreArchive') : $t('common.actions.archive')"
-              @click="handleToggleArchive(customer)"
+              size="sm"
+              :icon="row.original.isArchived ? 'i-lucide-rotate-ccw' : 'i-lucide-archive'"
+              :aria-label="row.original.isArchived ? $t('common.actions.restoreArchive') : $t('common.actions.archive')"
+              :title="row.original.isArchived ? $t('common.actions.restoreArchive') : $t('common.actions.archive')"
+              @click="handleToggleArchive(row.original)"
             />
           </div>
-        </div>
-      </UCard>
-    </div>
+        </template>
+      </UTable>
+
+      <div v-if="totalCustomersCount > PAGE_SIZE" class="flex justify-center p-3 border-t border-[var(--dk-border)]">
+        <UPagination v-model:page="currentPage" :total="totalCustomersCount" :items-per-page="PAGE_SIZE" />
+      </div>
+    </UCard>
 
     <CustomersCustomerFormModal
       v-model:open="isFormModalOpen"
       :customer="editingCustomer"
-      @saved="refreshCustomers(shouldShowArchived)"
+      @saved="loadFilteredCustomers()"
+      @select-existing="(existing) => { selectedCustomerIdForDetails = existing.id; isDetailsModalOpen = true }"
     />
 
     <CustomersCustomerDetailsModal
       v-model:open="isDetailsModalOpen"
       :customer-id="selectedCustomerIdForDetails"
-      @updated="refreshCustomers(shouldShowArchived)"
+      @updated="loadFilteredCustomers()"
     />
   </div>
 </template>

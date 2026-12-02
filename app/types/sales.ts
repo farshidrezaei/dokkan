@@ -12,7 +12,28 @@ export interface CreateSaleInput {
   discountAmount: number
   paidAmount: number
   paymentMethod: PaymentMethod
+  cashPaidAmount?: number | null
+  cardPaidAmount?: number | null
   notes?: string | null
+}
+
+export interface SaleReturnItemInput {
+  saleItemId: string
+  quantity: number
+}
+
+export interface CreateSaleReturnInput {
+  saleId: string
+  items: SaleReturnItemInput[]
+  notes?: string | null
+}
+
+export interface SaleReturnRecord {
+  id: string
+  saleId: string
+  totalRefundAmount: number
+  notes?: string | null
+  createdAt: string
 }
 
 export interface SaleItemRecord {

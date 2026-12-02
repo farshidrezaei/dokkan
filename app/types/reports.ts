@@ -6,6 +6,24 @@ export interface ExpenseInput {
   expenseDate: string
 }
 
+export interface UpdateExpenseInput extends ExpenseInput {
+  id: string
+}
+
+export interface InventoryValuationSummary {
+  totalProductsCount: number
+  totalStockUnits: number
+  totalCostValue: number
+  totalRetailValue: number
+}
+
+export interface TopSellingProductStat {
+  productId: string
+  productName: string
+  totalQuantitySold: number
+  totalRevenue: number
+}
+
 export interface ExpenseRecord {
   id: string
   category: string

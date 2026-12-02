@@ -14,6 +14,8 @@ export const createSaleSchema = z
     discountAmount: z.number().int().min(0, { message: 'validation.nonNegativeNumber' }),
     paidAmount: z.number().int().min(0, { message: 'validation.nonNegativeNumber' }),
     paymentMethod: z.nativeEnum(PaymentMethod),
+    cashPaidAmount: z.number().int().min(0).nullable().optional(),
+    cardPaidAmount: z.number().int().min(0).nullable().optional(),
     notes: z.string().trim().max(500).nullable().optional()
   })
   .superRefine((payload, context) => {
@@ -40,3 +42,14 @@ export const createSaleSchema = z
       })
     }
   })
+
+export const saleReturnItemSchema = z.object({
+  saleItemId: z.string().min(1, { message: 'validation.required' }),
+  quantity: z.number().positive({ message: 'validation.positiveQuantity' })
+})
+
+export const saleReturnSchema = z.object({
+  saleId: z.string().min(1, { message: 'validation.required' }),
+  items: z.array(saleReturnItemSchema).min(1, { message: 'validation.emptyCart' }),
+  notes: z.string().trim().max(500).nullable().optional()
+})

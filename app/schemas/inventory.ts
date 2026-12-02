@@ -55,3 +55,19 @@ export const bulkPriceUpdateSchema = z.object({
   roundingStrategy: z.nativeEnum(PriceRoundingStrategy),
   shouldOnlyUpdateStale: z.boolean()
 })
+
+export const purchaseInvoiceItemSchema = z.object({
+  productId: z.string().min(1, { message: 'validation.required' }),
+  quantity: z.number().positive({ message: 'validation.positiveQuantity' }),
+  unitPurchasePrice: z.number().int().min(0, { message: 'validation.nonNegativeNumber' })
+})
+
+export const purchaseInvoiceSchema = z.object({
+  supplierName: z
+    .string()
+    .trim()
+    .min(2, { message: 'validation.required' })
+    .max(MAXIMUM_NAME_LENGTH, { message: 'validation.required' }),
+  items: z.array(purchaseInvoiceItemSchema).min(1, { message: 'validation.emptyCart' }),
+  notes: z.string().trim().max(500).nullable().optional()
+})

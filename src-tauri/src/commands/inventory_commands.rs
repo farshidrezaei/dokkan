@@ -2,7 +2,8 @@ use crate::application::inventory_service;
 use crate::domain::error::ApplicationErrorPayload;
 use crate::domain::models::{
     BulkPricePreviewItem, BulkPriceUpdateInput, BulkPriceUpdateResult, CategoryRecord,
-    PriceHistoryRecord, ProductInput, ProductRecord, RenameCategoryInput,
+    CreatePurchaseInvoiceInput, PagedResult, PriceHistoryRecord, ProductInput, ProductRecord,
+    ProductSearchFilter, PurchaseInvoiceRecord, RenameCategoryInput, StockMovementRecord,
 };
 use crate::infrastructure::database::DatabaseHandle;
 use tauri::State;
@@ -47,6 +48,15 @@ pub fn list_products(
     include_archived: bool,
 ) -> Result<Vec<ProductRecord>, ApplicationErrorPayload> {
     inventory_service::list_products(&database_state, include_archived)
+        .map_err(ApplicationErrorPayload::from)
+}
+
+#[tauri::command]
+pub fn search_products(
+    database_state: State<'_, DatabaseHandle>,
+    filter: ProductSearchFilter,
+) -> Result<PagedResult<ProductRecord>, ApplicationErrorPayload> {
+    inventory_service::search_products(&database_state, filter)
         .map_err(ApplicationErrorPayload::from)
 }
 
@@ -102,5 +112,33 @@ pub fn list_price_history(
     product_id: String,
 ) -> Result<Vec<PriceHistoryRecord>, ApplicationErrorPayload> {
     inventory_service::list_price_history(&database_state, &product_id)
+        .map_err(ApplicationErrorPayload::from)
+}
+
+#[tauri::command]
+pub fn list_stock_movements(
+    database_state: State<'_, DatabaseHandle>,
+    product_id: String,
+    limit: Option<usize>,
+) -> Result<Vec<StockMovementRecord>, ApplicationErrorPayload> {
+    inventory_service::list_stock_movements(&database_state, &product_id, limit)
+        .map_err(ApplicationErrorPayload::from)
+}
+
+#[tauri::command]
+pub fn create_purchase_invoice(
+    database_state: State<'_, DatabaseHandle>,
+    input: CreatePurchaseInvoiceInput,
+) -> Result<PurchaseInvoiceRecord, ApplicationErrorPayload> {
+    inventory_service::create_purchase_invoice(&database_state, input)
+        .map_err(ApplicationErrorPayload::from)
+}
+
+#[tauri::command]
+pub fn list_purchase_invoices(
+    database_state: State<'_, DatabaseHandle>,
+    limit: Option<usize>,
+) -> Result<Vec<PurchaseInvoiceRecord>, ApplicationErrorPayload> {
+    inventory_service::list_purchase_invoices(&database_state, limit)
         .map_err(ApplicationErrorPayload::from)
 }

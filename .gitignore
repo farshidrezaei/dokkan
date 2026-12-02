@@ -1,9 +1,56 @@
+# Dependencies
 node_modules/
+
+# Nuxt / Frontend build & cache
 .nuxt/
 .output/
+.nitro/
+.cache/
+.data/
+dist
 dist/
+coverage/
+*.tsbuildinfo
+
+# Rust / Tauri build artifacts
 src-tauri/target/
+target/
+src-tauri/WixTools/
+*.rs.bk
+*.pdb
+
+# Local SQLite databases & backups
+*.db
+*.db-wal
+*.db-shm
 *.sqlite
+*.sqlite3
 *.sqlite-wal
 *.sqlite-shm
+*.bak
+
+# Environment & signing certificates
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS & Editor files
 .DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+*~

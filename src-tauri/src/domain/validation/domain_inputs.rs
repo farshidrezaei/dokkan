@@ -6,8 +6,9 @@ use super::common::{
 };
 use crate::domain::error::ApplicationError;
 use crate::domain::models::{
-    CreateSaleInput, CustomerInput, CustomerLedgerAdjustmentInput, ExpenseInput, PaymentMethod,
-    ProductInput, RepairSettlementInput, RepairTicketInput,
+    CreatePurchaseInvoiceInput, CreateSaleInput, CreateSaleReturnInput, CustomerInput,
+    CustomerLedgerAdjustmentInput, ExpenseInput, PaymentMethod, ProductInput,
+    RepairSettlementInput, RepairTicketInput, UpdateExpenseInput,
 };
 
 pub fn validate_product_input(input: &ProductInput) -> Result<(), ApplicationError> {
@@ -124,5 +125,50 @@ pub fn validate_expense_input(input: &ExpenseInput) -> Result<(), ApplicationErr
     validate_positive_amount(input.amount)?;
     validate_optional_text(input.notes.as_deref())?;
     validate_required_text(&input.expense_date, 10, 32)?;
+    Ok(())
+}
+
+pub fn validate_update_expense_input(input: &UpdateExpenseInput) -> Result<(), ApplicationError> {
+    validate_required_text(&input.id, 1, 80)?;
+    validate_required_text(&input.category, 1, 80)?;
+    validate_required_text(&input.title, 2, MAXIMUM_SHOP_NAME_LENGTH)?;
+    validate_positive_amount(input.amount)?;
+    validate_optional_text(input.notes.as_deref())?;
+    validate_required_text(&input.expense_date, 10, 32)?;
+    Ok(())
+}
+
+pub fn validate_purchase_invoice_input(
+    input: &CreatePurchaseInvoiceInput,
+) -> Result<(), ApplicationError> {
+    validate_required_text(&input.supplier_name, 2, MAXIMUM_SHOP_NAME_LENGTH)?;
+    if input.items.is_empty() {
+        return Err(ApplicationError::InvalidInput {
+            translation_key: "validation.emptyCart",
+            details: None,
+        });
+    }
+    for item in &input.items {
+        validate_required_text(&item.product_id, 1, 80)?;
+        validate_positive_quantity(item.quantity)?;
+        validate_non_negative_amount(item.unit_purchase_price)?;
+    }
+    validate_optional_text(input.notes.as_deref())?;
+    Ok(())
+}
+
+pub fn validate_sale_return_input(input: &CreateSaleReturnInput) -> Result<(), ApplicationError> {
+    validate_required_text(&input.sale_id, 1, 80)?;
+    if input.items.is_empty() {
+        return Err(ApplicationError::InvalidInput {
+            translation_key: "validation.emptyCart",
+            details: None,
+        });
+    }
+    for item in &input.items {
+        validate_required_text(&item.sale_item_id, 1, 80)?;
+        validate_positive_quantity(item.quantity)?;
+    }
+    validate_optional_text(input.notes.as_deref())?;
     Ok(())
 }

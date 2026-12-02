@@ -1,5 +1,7 @@
 use crate::domain::error::ApplicationError;
-use crate::domain::models::{RepairPartRecord, RepairStatus, RepairTicketRecord};
+use crate::domain::models::{
+    PagedResult, RepairPartRecord, RepairSearchFilter, RepairStatus, RepairTicketRecord,
+};
 use crate::infrastructure::database::DatabaseHandle;
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -184,5 +186,70 @@ pub fn list_repair_tickets(
             tickets.push(build_repair_ticket_record(connection, raw)?);
         }
         Ok(tickets)
+    })
+}
+
+pub fn search_repair_tickets(
+    database_handle: &DatabaseHandle,
+    filter: &RepairSearchFilter,
+) -> Result<PagedResult<RepairTicketRecord>, ApplicationError> {
+    let query_pattern = filter
+        .search_query
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(|value| format!("%{value}%"));
+    let status_filter = filter.status.map(|status| status.as_str());
+    let limit = filter.limit.clamp(1, 200) as i64;
+    let offset = filter.offset as i64;
+
+    let where_clause = "WHERE (?1 IS NULL OR r.status = ?1)
+        AND (?2 IS NULL OR LOWER(r.device_name) LIKE LOWER(?2)
+             OR LOWER(c.full_name) LIKE LOWER(?2)
+             OR LOWER(c.phone_number) LIKE LOWER(?2)
+             OR CAST(r.ticket_number AS TEXT) LIKE ?2)";
+
+    database_handle.with_connection(|connection| {
+        let count_sql = format!(
+            "SELECT COUNT(*)
+             FROM repair_tickets r
+             INNER JOIN customers c ON c.id = r.customer_id
+             {where_clause}"
+        );
+        let total_count: i64 =
+            connection.query_row(&count_sql, params![status_filter, query_pattern], |row| {
+                row.get(0)
+            })?;
+
+        let select_sql = format!(
+            "SELECT r.id, r.ticket_number, r.customer_id, c.full_name, c.phone_number,
+                    r.device_name, r.device_serial, r.reported_issue, r.technician_notes,
+                    r.status, r.estimated_cost, r.labor_fee, r.deposit_paid,
+                    r.settlement_paid_amount, r.received_at, r.completed_at, r.delivered_at, r.updated_at
+             FROM repair_tickets r
+             INNER JOIN customers c ON c.id = r.customer_id
+             {where_clause}
+             ORDER BY r.updated_at DESC
+             LIMIT ?3 OFFSET ?4"
+        );
+        let mut statement = connection.prepare(&select_sql)?;
+        let rows = statement.query_map(
+            params![status_filter, query_pattern, limit, offset],
+            map_raw_repair_row,
+        )?;
+        let mut raw_records = Vec::new();
+        for row_result in rows {
+            raw_records.push(row_result?);
+        }
+        drop(statement);
+
+        let mut items = Vec::with_capacity(raw_records.len());
+        for raw in raw_records {
+            items.push(build_repair_ticket_record(connection, raw)?);
+        }
+        Ok(PagedResult {
+            items,
+            total_count: total_count.max(0) as usize,
+        })
     })
 }

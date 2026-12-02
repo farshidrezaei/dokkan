@@ -67,7 +67,36 @@ pub struct CreateSaleInput {
     pub discount_amount: i64,
     pub paid_amount: i64,
     pub payment_method: PaymentMethod,
+    #[serde(default)]
+    pub cash_paid_amount: Option<i64>,
+    #[serde(default)]
+    pub card_paid_amount: Option<i64>,
     pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaleReturnItemInput {
+    pub sale_item_id: String,
+    pub quantity: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateSaleReturnInput {
+    pub sale_id: String,
+    pub items: Vec<SaleReturnItemInput>,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaleReturnRecord {
+    pub id: String,
+    pub sale_id: String,
+    pub total_refund_amount: i64,
+    pub notes: Option<String>,
+    pub created_at: String,
 }
 
 #[derive(Debug, Clone, Serialize)]

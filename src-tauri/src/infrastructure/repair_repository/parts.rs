@@ -2,6 +2,9 @@ use super::queries::get_repair_ticket_by_id;
 use crate::domain::error::ApplicationError;
 use crate::domain::models::{RepairPartInput, RepairStatus, RepairTicketRecord};
 use crate::infrastructure::database::DatabaseHandle;
+use crate::infrastructure::inventory_repository::{
+    record_stock_movement_in_connection, StockMovementEntry,
+};
 use chrono::Utc;
 use rusqlite::{params, OptionalExtension};
 use uuid::Uuid;
@@ -69,9 +72,22 @@ pub fn attach_repair_part(
             ],
         )?;
 
+        let next_stock = current_stock - input.quantity;
         transaction.execute(
-            "UPDATE products SET stock_quantity = stock_quantity - ?1, updated_at = ?2 WHERE id = ?3",
-            params![input.quantity, timestamp, input.product_id],
+            "UPDATE products SET stock_quantity = ?1, updated_at = ?2 WHERE id = ?3",
+            params![next_stock, timestamp, input.product_id],
+        )?;
+        record_stock_movement_in_connection(
+            transaction,
+            StockMovementEntry {
+                product_id: &input.product_id,
+                movement_kind: "repair_part_out",
+                quantity_delta: -input.quantity,
+                quantity_after: next_stock,
+                reference_id: Some(&input.repair_ticket_id),
+                notes: None,
+                timestamp: &timestamp,
+            },
         )?;
 
         transaction.execute(
@@ -116,9 +132,27 @@ pub fn remove_repair_part(
         }
 
         transaction.execute("DELETE FROM repair_parts WHERE id = ?1", params![part_id])?;
+        let current_stock: f64 = transaction.query_row(
+            "SELECT stock_quantity FROM products WHERE id = ?1",
+            params![product_id],
+            |row| row.get(0),
+        )?;
+        let next_stock = current_stock + quantity;
         transaction.execute(
-            "UPDATE products SET stock_quantity = stock_quantity + ?1, updated_at = ?2 WHERE id = ?3",
-            params![quantity, timestamp, product_id],
+            "UPDATE products SET stock_quantity = ?1, updated_at = ?2 WHERE id = ?3",
+            params![next_stock, timestamp, product_id],
+        )?;
+        record_stock_movement_in_connection(
+            transaction,
+            StockMovementEntry {
+                product_id: &product_id,
+                movement_kind: "repair_part_restore",
+                quantity_delta: quantity,
+                quantity_after: next_stock,
+                reference_id: Some(&ticket_id),
+                notes: None,
+                timestamp: &timestamp,
+            },
         )?;
         transaction.execute(
             "UPDATE repair_tickets SET updated_at = ?1 WHERE id = ?2",

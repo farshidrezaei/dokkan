@@ -1,5 +1,7 @@
 import type {
+  PagedResult,
   RepairPartInput,
+  RepairSearchFilter,
   RepairSettlementInput,
   RepairStatus,
   RepairTicketInput,
@@ -9,6 +11,7 @@ import { invokeBackendCommand, isTauriRuntime } from '~/composables/useTauriComm
 
 export function useRepairs() {
   const tickets = ref<RepairTicketRecord[]>([])
+  const totalTicketsCount = ref(0)
   const isLoading = ref(false)
 
   async function refreshTickets(): Promise<void> {
@@ -18,6 +21,24 @@ export function useRepairs() {
     isLoading.value = true
     try {
       tickets.value = await invokeBackendCommand<RepairTicketRecord[]>('list_repair_tickets')
+      totalTicketsCount.value = tickets.value.length
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function searchTickets(filter: RepairSearchFilter): Promise<void> {
+    if (!isTauriRuntime()) {
+      return
+    }
+    isLoading.value = true
+    try {
+      const result = await invokeBackendCommand<PagedResult<RepairTicketRecord>>(
+        'search_repair_tickets',
+        { filter }
+      )
+      tickets.value = result.items
+      totalTicketsCount.value = result.totalCount
     } finally {
       isLoading.value = false
     }
@@ -63,8 +84,10 @@ export function useRepairs() {
 
   return {
     tickets,
+    totalTicketsCount,
     isLoading,
     refreshTickets,
+    searchTickets,
     saveTicket,
     updateTicketStatus,
     completeDelivery,

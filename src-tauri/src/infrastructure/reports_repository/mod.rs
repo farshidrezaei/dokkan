@@ -1,8 +1,10 @@
 pub mod cashflow;
 pub mod expenses;
+pub mod insights;
 
 pub use cashflow::*;
 pub use expenses::*;
+pub use insights::*;
 
 #[cfg(test)]
 mod tests {
@@ -52,7 +54,7 @@ mod tests {
         .expect("create repair");
 
         let daily_report =
-            build_cashflow_report(&handle, CashflowPeriod::Daily).expect("daily report");
+            build_cashflow_report(&handle, CashflowPeriod::Daily, None, None).expect("daily report");
         assert_eq!(daily_report.total_repair_income, 60_000);
         assert_eq!(
             daily_report.series[0].label,
@@ -60,7 +62,8 @@ mod tests {
         );
 
         let monthly_report =
-            build_cashflow_report(&handle, CashflowPeriod::Monthly).expect("monthly report");
+            build_cashflow_report(&handle, CashflowPeriod::Monthly, None, None)
+                .expect("monthly report");
         assert_eq!(
             monthly_report.series[0].label,
             format_jalali_month_year(local_today_naive_date())

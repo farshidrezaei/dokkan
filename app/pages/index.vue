@@ -95,9 +95,12 @@ const quickActionRoutes = computed(() => {
   <div class="flex flex-col gap-8 max-w-6xl mx-auto">
     <CommonModulePageHeader title-key="dashboard.title" subtitle-key="dashboard.description" />
 
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <section
+      class="grid grid-cols-1 sm:grid-cols-2 gap-4"
+      :class="summaryMetrics.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'"
+    >
       <template v-if="isLoading">
-        <UCard v-for="slotIndex in 4" :key="slotIndex">
+        <UCard v-for="slotIndex in (configurationStore.configuration.hasRepairsModule ? 5 : 4)" :key="slotIndex">
           <div class="flex flex-col gap-3">
             <USkeleton class="h-5 w-28" />
             <USkeleton class="h-8 w-36" />

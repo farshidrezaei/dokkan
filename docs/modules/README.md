@@ -1,0 +1,14 @@
+# Dokkan Module Reference
+
+Dokkan follows a modular monolith architecture across Rust (`src-tauri/src/`) and Nuxt (`app/`). Each domain module owns its validation, persistence, IPC commands, composables, and UI components.
+
+| Module | Frontend (`app/`) | Backend (`src-tauri/src/`) | Key Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Authentication & Setup** | `components/authentication/`, `composables/useShopBootstrap.ts`, `stores/useShopConfigurationStore.ts` | `application/configuration_service.rs`, `domain/authentication.rs`, `commands/configuration_commands.rs` | First-run setup wizard, Argon2id PIN lock/unlock, rate limiting, shop configuration |
+| **Inventory & Pricing** | `pages/inventory.vue`, `components/inventory/`, `composables/useInventory.ts` | `application/inventory_service.rs`, `infrastructure/inventory_repository/`, `domain/pricing.rs`, `commands/inventory_commands.rs` | Products, categories, unit selector, custom attributes, purchase invoices, stock movements, anti-inflation bulk pricing |
+| **Sales & Invoices** | `pages/sales.vue`, `pages/invoices.vue`, `components/sales/`, `composables/useSales.ts` | `application/sales_service.rs`, `infrastructure/sales_repository/`, `commands/sales_commands.rs` | Counter POS, barcode scanning, split/credit payments, partial returns, voiding, invoice search |
+| **Repairs** | `pages/repairs.vue`, `components/repairs/`, `composables/useRepairs.ts` | `application/repair_service.rs`, `infrastructure/repair_repository/`, `commands/repair_commands.rs` | Repair intake, status transitions, spare-part consumption/restoration, delivery settlement |
+| **Customers & Ledger** | `pages/customers.vue`, `components/customers/`, `composables/useCustomers.ts` | `application/customer_service.rs`, `infrastructure/customer_repository/`, `commands/customer_commands.rs` | Customer directory, duplicate-phone guard, debtor/creditor ledger adjustments, full history |
+| **Reports & Cashflow** | `pages/reports.vue`, `components/reports/`, `composables/useReports.ts` | `application/reports_service.rs`, `infrastructure/reports_repository/`, `domain/jalali.rs`, `commands/reports_commands.rs` | Dashboard KPIs, Jalali daily/weekly/monthly/yearly/custom cashflow, category sales, CSV export |
+| **Backup & Printing** | `pages/backup.vue`, `components/backup/`, `composables/useBackups.ts`, `composables/usePrintDocument.ts` | `services/backup_service.rs`, `commands/backup_commands.rs` | Atomic `VACUUM INTO` backups, weekly rotation, pre-restore snapshot, `80mm`/`A5`/`A4` print layout |
+| **Theme & Settings** | `pages/settings.vue`, `components/settings/`, `composables/useApplicationTheme.ts`, `utils/themeCustomizer.ts` | `configuration/`, `commands/configuration_commands.rs` | Independent Light/Dark mode, 9 presets, Primary/Neutral palettes, dynamic `--ui-radius` / `--dk-*` tokens |

@@ -1,7 +1,8 @@
 use crate::application::repair_service;
 use crate::domain::error::ApplicationErrorPayload;
 use crate::domain::models::{
-    RepairPartInput, RepairSettlementInput, RepairStatus, RepairTicketInput, RepairTicketRecord,
+    PagedResult, RepairPartInput, RepairSearchFilter, RepairSettlementInput, RepairStatus,
+    RepairTicketInput, RepairTicketRecord,
 };
 use crate::infrastructure::database::DatabaseHandle;
 use tauri::State;
@@ -11,6 +12,15 @@ pub fn list_repair_tickets(
     database_state: State<'_, DatabaseHandle>,
 ) -> Result<Vec<RepairTicketRecord>, ApplicationErrorPayload> {
     repair_service::list_repair_tickets(&database_state).map_err(ApplicationErrorPayload::from)
+}
+
+#[tauri::command]
+pub fn search_repair_tickets(
+    database_state: State<'_, DatabaseHandle>,
+    filter: RepairSearchFilter,
+) -> Result<PagedResult<RepairTicketRecord>, ApplicationErrorPayload> {
+    repair_service::search_repair_tickets(&database_state, filter)
+        .map_err(ApplicationErrorPayload::from)
 }
 
 #[tauri::command]

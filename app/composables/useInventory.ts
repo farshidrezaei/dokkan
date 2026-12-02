@@ -3,15 +3,21 @@ import type {
   BulkPriceUpdateInput,
   BulkPriceUpdateResult,
   CategoryRecord,
+  CreatePurchaseInvoiceInput,
+  PagedResult,
   PriceHistoryRecord,
   ProductInput,
-  ProductRecord
+  ProductRecord,
+  ProductSearchFilter,
+  PurchaseInvoiceRecord,
+  StockMovementRecord
 } from '~/types/domain'
 import { invokeBackendCommand, isTauriRuntime } from '~/composables/useTauriCommands'
 
 export function useInventory() {
   const categories = ref<CategoryRecord[]>([])
   const products = ref<ProductRecord[]>([])
+  const totalProductsCount = ref(0)
   const isLoading = ref(false)
 
   async function refreshInventory(includeArchived = false): Promise<void> {
@@ -26,6 +32,27 @@ export function useInventory() {
       ])
       categories.value = loadedCategories
       products.value = loadedProducts
+      totalProductsCount.value = loadedProducts.length
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function searchProducts(filter: ProductSearchFilter): Promise<void> {
+    if (!isTauriRuntime()) {
+      return
+    }
+    isLoading.value = true
+    try {
+      const [loadedCategories, result] = await Promise.all([
+        categories.value.length === 0
+          ? invokeBackendCommand<CategoryRecord[]>('list_categories')
+          : Promise.resolve(categories.value),
+        invokeBackendCommand<PagedResult<ProductRecord>>('search_products', { filter })
+      ])
+      categories.value = loadedCategories
+      products.value = result.items
+      totalProductsCount.value = result.totalCount
     } finally {
       isLoading.value = false
     }
@@ -88,11 +115,32 @@ export function useInventory() {
     return invokeBackendCommand<PriceHistoryRecord[]>('list_price_history', { productId })
   }
 
+  async function listStockMovements(productId: string): Promise<StockMovementRecord[]> {
+    return invokeBackendCommand<StockMovementRecord[]>('list_stock_movements', { productId })
+  }
+
+  async function createPurchaseInvoice(
+    input: CreatePurchaseInvoiceInput
+  ): Promise<PurchaseInvoiceRecord> {
+    const created = await invokeBackendCommand<PurchaseInvoiceRecord>('create_purchase_invoice', {
+      input
+    })
+    await refreshInventory()
+    return created
+  }
+
+  async function listPurchaseInvoices(): Promise<PurchaseInvoiceRecord[]> {
+    if (!isTauriRuntime()) return []
+    return invokeBackendCommand<PurchaseInvoiceRecord[]>('list_purchase_invoices', { limit: 30 })
+  }
+
   return {
     categories,
     products,
+    totalProductsCount,
     isLoading,
     refreshInventory,
+    searchProducts,
     createCategory,
     renameCategory,
     deleteCategory,
@@ -101,6 +149,9 @@ export function useInventory() {
     findProductByBarcode,
     previewBulkPriceUpdate,
     applyBulkPriceUpdate,
-    listPriceHistory
+    listPriceHistory,
+    listStockMovements,
+    createPurchaseInvoice,
+    listPurchaseInvoices
   }
 }

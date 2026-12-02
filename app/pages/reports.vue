@@ -1,35 +1,65 @@
 <script setup lang="ts">
 import type { TabsItem } from '@nuxt/ui'
-import { CashflowPeriod } from '~/types/domain'
+import { CashflowPeriod, type ExpenseRecord } from '~/types/domain'
 import { useReports } from '~/composables/useReports'
 import { useApplicationNotifications } from '~/composables/useApplicationNotifications'
 import { useShopConfigurationStore } from '~/stores/useShopConfigurationStore'
+import { downloadCsvFile } from '~/utils/csvExport'
 import { formatPersianCurrency } from '~/utils/persianNumbers'
 import { formatJalaliReadableDate } from '~/utils/jalaliDate'
 
 const { t } = useI18n()
 const configurationStore = useShopConfigurationStore()
-const { cashflowReport, expenses, isLoading, loadReports, createExpense, deleteExpense } =
-  useReports()
+const {
+  cashflowReport,
+  expenses,
+  inventoryValuation,
+  topSellingProducts,
+  isLoading,
+  loadReports,
+  createExpense,
+  updateExpense,
+  deleteExpense
+} = useReports()
 const { notifySuccess, notifyError } = useApplicationNotifications()
 
-const activePeriod = ref<CashflowPeriod>(CashflowPeriod.Daily)
-const isExpenseModalOpen = ref(false)
-const isSubmittingExpense = ref(false)
+const CUSTOM_RANGE_TAB = 'custom'
+
+const activeTab = ref<string>(CashflowPeriod.Daily)
+const startDate = ref('')
+const endDate = ref('')
+
+const activePeriod = computed<CashflowPeriod>(() =>
+  activeTab.value === CUSTOM_RANGE_TAB
+    ? CashflowPeriod.Daily
+    : (activeTab.value as CashflowPeriod)
+)
+
+const isCustomRangeOpen = computed(() => activeTab.value === CUSTOM_RANGE_TAB)
 
 onMounted(() => {
   void loadReports(activePeriod.value)
 })
 
-watch(activePeriod, (period) => {
-  void loadReports(period)
+watch(activeTab, (tab) => {
+  if (tab !== CUSTOM_RANGE_TAB) {
+    startDate.value = ''
+    endDate.value = ''
+    void loadReports(tab as CashflowPeriod)
+  }
 })
 
 const periodTabs = computed<TabsItem[]>(() => [
   { value: CashflowPeriod.Daily, label: t('reports.periods.daily') },
   { value: CashflowPeriod.Weekly, label: t('reports.periods.weekly') },
-  { value: CashflowPeriod.Monthly, label: t('reports.periods.monthly') }
+  { value: CashflowPeriod.Monthly, label: t('reports.periods.monthly') },
+  { value: CashflowPeriod.Yearly, label: t('reports.periods.yearly') },
+  { value: CUSTOM_RANGE_TAB, label: t('reports.periods.custom') }
 ])
+
+const isExpenseModalOpen = ref(false)
+const editingExpense = ref<ExpenseRecord | null>(null)
+const isSubmittingExpense = ref(false)
 
 const summaryCards = computed(() => [
   {
@@ -59,7 +89,17 @@ const summaryCards = computed(() => [
   }
 ])
 
-async function handleCreateExpense(payload: {
+function openNewExpense(): void {
+  editingExpense.value = null
+  isExpenseModalOpen.value = true
+}
+
+function openEditExpense(expense: ExpenseRecord): void {
+  editingExpense.value = expense
+  isExpenseModalOpen.value = true
+}
+
+async function handleSaveExpense(payload: {
   category: string
   title: string
   amount: number
@@ -68,14 +108,27 @@ async function handleCreateExpense(payload: {
 }): Promise<void> {
   isSubmittingExpense.value = true
   try {
-    await createExpense(payload, activePeriod.value)
+    if (editingExpense.value) {
+      await updateExpense({ ...payload, id: editingExpense.value.id }, activePeriod.value)
+    } else {
+      await createExpense(payload, activePeriod.value)
+    }
     isExpenseModalOpen.value = false
+    editingExpense.value = null
     notifySuccess('common.notifications.saved')
   } catch (error) {
     notifyError(error)
   } finally {
     isSubmittingExpense.value = false
   }
+}
+
+function handleExportExpensesCsv(): void {
+  downloadCsvFile(
+    'dokkan-expenses',
+    [t('reports.expenseForm.titleLabel'), t('reports.expenseForm.categoryLabel'), t('reports.expenseForm.amountLabel'), t('reports.expenseForm.dateLabel')],
+    expenses.value.map((e) => [e.title, e.category, e.amount, formatDate(e.expenseDate)])
+  )
 }
 
 async function handleDeleteExpense(expenseId: string): Promise<void> {
@@ -97,19 +150,41 @@ function formatDate(rawIso: string): string {
   <div class="flex flex-col gap-6 max-w-6xl mx-auto">
     <CommonModulePageHeader title-key="reports.title">
       <template #actions>
-        <UButton color="primary" size="lg" icon="i-lucide-plus" @click="isExpenseModalOpen = true">
+        <UButton color="neutral" variant="outline" size="lg" icon="i-lucide-download" @click="handleExportExpensesCsv">
+          {{ $t('common.actions.exportCsv') }}
+        </UButton>
+        <UButton color="primary" size="lg" icon="i-lucide-plus" @click="openNewExpense">
           {{ $t('reports.addExpenseButton') }}
         </UButton>
       </template>
     </CommonModulePageHeader>
 
-    <UTabs
-      v-model="activePeriod"
-      :items="periodTabs"
-      :content="false"
-      variant="pill"
-      size="lg"
-    />
+    <div class="flex flex-col gap-3">
+      <UTabs v-model="activeTab" :items="periodTabs" :content="false" variant="pill" size="lg" />
+
+      <div
+        v-if="isCustomRangeOpen"
+        class="flex flex-wrap items-center gap-2 p-3 rounded-xl border border-[var(--dk-border)] bg-[var(--dk-surface)]"
+      >
+        <div class="w-44">
+          <CommonJalaliDatePicker
+            v-model="startDate"
+            :placeholder="$t('reports.dateRange.fromLabel')"
+            clearable
+          />
+        </div>
+        <div class="w-44">
+          <CommonJalaliDatePicker
+            v-model="endDate"
+            :placeholder="$t('reports.dateRange.toLabel')"
+            clearable
+          />
+        </div>
+        <UButton color="primary" size="lg" @click="loadReports(activePeriod, startDate, endDate)">
+          {{ $t('reports.dateRange.apply') }}
+        </UButton>
+      </div>
+    </div>
 
     <div v-if="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <USkeleton v-for="slot in 5" :key="slot" class="h-24 w-full rounded-xl" />
@@ -131,45 +206,20 @@ function formatDate(rawIso: string): string {
 
     <ReportsCashflowBarChart :series="cashflowReport?.series ?? []" />
 
-    <section class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold">{{ $t('reports.expensesTitle') }}</h2>
+    <ReportsInsightsPanel :valuation="inventoryValuation" :top-products="topSellingProducts" />
 
-      <UEmpty
-        v-if="expenses.length === 0"
-        icon="i-lucide-receipt"
-        :title="$t('common.empty.noResults')"
-        :actions="[{ icon: 'i-lucide-plus', label: $t('reports.addExpenseButton'), onClick: () => { isExpenseModalOpen = true } }]"
-      />
-
-      <div v-else class="flex flex-col gap-2">
-        <UCard v-for="expense in expenses" :key="expense.id">
-          <div class="flex items-center justify-between gap-4 dk-tabular-numbers">
-            <div>
-              <div class="font-bold">{{ expense.title }}</div>
-              <div class="text-xs text-[var(--dk-muted)]">{{ formatDate(expense.expenseDate) }}</div>
-            </div>
-
-            <div class="flex items-center gap-3">
-              <span class="font-bold text-[var(--dk-danger)]">
-                {{ formatPersianCurrency(expense.amount) }} {{ $t(configurationStore.currencyLabelKey) }}
-              </span>
-              <UButton
-                variant="ghost"
-                color="error"
-                size="sm"
-                icon="i-lucide-trash-2"
-                @click="handleDeleteExpense(expense.id)"
-              />
-            </div>
-          </div>
-        </UCard>
-      </div>
-    </section>
+    <ReportsExpensesSection
+      :expenses="expenses"
+      @add="openNewExpense"
+      @edit="openEditExpense"
+      @delete="handleDeleteExpense"
+    />
 
     <ReportsExpenseFormModal
       v-model:open="isExpenseModalOpen"
+      :expense="editingExpense"
       :is-submitting="isSubmittingExpense"
-      @submit="handleCreateExpense"
+      @submit="handleSaveExpense"
     />
   </div>
 </template>

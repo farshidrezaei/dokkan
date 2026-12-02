@@ -7,7 +7,27 @@ const { t } = useI18n()
 const configurationStore = useShopConfigurationStore()
 
 const isSidebarOpen = ref(true)
+const isGlobalSearchOpen = ref(false)
 const todayJalaliLabel = computed(() => formatJalaliReadableDate(new Date()))
+
+function handleGlobalKeydown(event: KeyboardEvent): void {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    isGlobalSearchOpen.value = true
+  }
+}
+
+onMounted(() => {
+  if (import.meta.client) {
+    window.addEventListener('keydown', handleGlobalKeydown)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (import.meta.client) {
+    window.removeEventListener('keydown', handleGlobalKeydown)
+  }
+})
 
 const navigationItems = computed<NavigationMenuItem[]>(() => {
   const items: NavigationMenuItem[] = [
@@ -20,6 +40,11 @@ const navigationItems = computed<NavigationMenuItem[]>(() => {
       label: t('navigation.sales'),
       icon: 'i-lucide-shopping-cart',
       to: '/sales'
+    },
+    {
+      label: t('navigation.invoices'),
+      icon: 'i-lucide-receipt',
+      to: '/invoices'
     },
     {
       label: t('navigation.inventory'),
@@ -143,9 +168,20 @@ function handleLockApplication(): void {
             </span>
           </div>
 
-          <UBadge color="success" variant="subtle" size="sm">
-            {{ $t('application.offlineBadge') }}
-          </UBadge>
+          <div class="flex items-center gap-2">
+            <UButton
+              variant="outline"
+              color="neutral"
+              size="sm"
+              icon="i-lucide-search"
+              @click="isGlobalSearchOpen = true"
+            >
+              {{ $t('common.actions.searchShortcut') }}
+            </UButton>
+            <UBadge color="success" variant="subtle" size="sm">
+              {{ $t('application.offlineBadge') }}
+            </UBadge>
+          </div>
         </div>
 
         <main id="main-content" tabindex="-1" class="flex-1 min-h-0 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-[var(--dk-background)] focus:outline-none">
@@ -153,5 +189,7 @@ function handleLockApplication(): void {
         </main>
       </div>
     </div>
+
+    <LayoutGlobalSearchModal v-model:open="isGlobalSearchOpen" />
   </div>
 </template>

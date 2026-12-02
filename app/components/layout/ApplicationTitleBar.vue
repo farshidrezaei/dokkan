@@ -20,12 +20,12 @@ const {
       class="flex-1 h-full flex items-center gap-3 px-4 min-w-0 cursor-default"
       @dblclick="toggleMaximizeWindow"
     >
-      <div
+      <img
+        src="/logo.png"
+        :alt="$t('application.name')"
         data-tauri-drag-region
-        class="h-8 w-8 rounded-lg bg-[var(--dk-primary)] text-[var(--dk-primary-foreground)] flex items-center justify-center shrink-0 pointer-events-none"
-      >
-        <UIcon name="i-lucide-store" class="w-4 h-4" />
-      </div>
+        class="h-8 w-8 rounded-[var(--ui-radius)] object-contain shrink-0 pointer-events-none"
+      />
 
       <span
         data-tauri-drag-region

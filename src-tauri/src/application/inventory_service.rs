@@ -1,11 +1,12 @@
 use crate::domain::error::ApplicationError;
 use crate::domain::models::{
     BulkPricePreviewItem, BulkPriceUpdateInput, BulkPriceUpdateResult, CategoryRecord,
-    PriceHistoryRecord, ProductInput, ProductRecord, RenameCategoryInput,
+    CreatePurchaseInvoiceInput, PagedResult, PriceHistoryRecord, ProductInput, ProductRecord,
+    ProductSearchFilter, PurchaseInvoiceRecord, RenameCategoryInput, StockMovementRecord,
 };
 use crate::domain::validation::{
-    validate_bulk_price_percentage, validate_product_input, validate_required_text,
-    MAXIMUM_SHOP_NAME_LENGTH,
+    validate_bulk_price_percentage, validate_product_input, validate_purchase_invoice_input,
+    validate_required_text, MAXIMUM_SHOP_NAME_LENGTH,
 };
 use crate::infrastructure::{database::DatabaseHandle, inventory_repository, settings_repository};
 
@@ -48,6 +49,18 @@ pub fn list_products(
     inventory_repository::list_products(
         database_handle,
         include_archived,
+        configuration.stale_price_threshold_days,
+    )
+}
+
+pub fn search_products(
+    database_handle: &DatabaseHandle,
+    filter: ProductSearchFilter,
+) -> Result<PagedResult<ProductRecord>, ApplicationError> {
+    let configuration = settings_repository::load_shop_configuration(database_handle)?;
+    inventory_repository::search_products(
+        database_handle,
+        &filter,
         configuration.stale_price_threshold_days,
     )
 }
@@ -126,6 +139,34 @@ pub fn list_price_history(
 ) -> Result<Vec<PriceHistoryRecord>, ApplicationError> {
     validate_required_text(product_id, 1, 80)?;
     inventory_repository::list_price_history(database_handle, product_id)
+}
+
+pub fn list_stock_movements(
+    database_handle: &DatabaseHandle,
+    product_id: &str,
+    limit: Option<usize>,
+) -> Result<Vec<StockMovementRecord>, ApplicationError> {
+    validate_required_text(product_id, 1, 80)?;
+    inventory_repository::list_stock_movements(
+        database_handle,
+        product_id,
+        limit.unwrap_or(50).min(200),
+    )
+}
+
+pub fn create_purchase_invoice(
+    database_handle: &DatabaseHandle,
+    input: CreatePurchaseInvoiceInput,
+) -> Result<PurchaseInvoiceRecord, ApplicationError> {
+    validate_purchase_invoice_input(&input)?;
+    inventory_repository::create_purchase_invoice(database_handle, &input)
+}
+
+pub fn list_purchase_invoices(
+    database_handle: &DatabaseHandle,
+    limit: Option<usize>,
+) -> Result<Vec<PurchaseInvoiceRecord>, ApplicationError> {
+    inventory_repository::list_purchase_invoices(database_handle, limit.unwrap_or(30).min(100))
 }
 
 #[cfg(test)]

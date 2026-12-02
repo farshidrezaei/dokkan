@@ -44,3 +44,9 @@ export interface CustomerHistory {
   recentSales: SaleRecord[]
   repairTickets: RepairTicketRecord[]
 }
+
+export interface CustomerSearchResult {
+  items: CustomerRecord[]
+  totalCount: number
+  totalReceivables: number
+}

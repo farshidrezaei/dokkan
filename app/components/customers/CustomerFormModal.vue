@@ -13,10 +13,11 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:open': [value: boolean]
   saved: []
+  'select-existing': [customer: CustomerRecord]
 }>()
 
 const { t } = useI18n()
-const { saveCustomer } = useCustomers()
+const { findCustomerByPhone, saveCustomer } = useCustomers()
 const { notifySuccess, notifyError } = useApplicationNotifications()
 
 const formState = reactive({
@@ -26,13 +27,16 @@ const formState = reactive({
   notes: ''
 })
 const isSubmitting = ref(false)
+const duplicateCustomer = ref<CustomerRecord | null>(null)
 
 watch(
   () => props.open,
   (isOpen) => {
     if (!isOpen) {
+      duplicateCustomer.value = null
       return
     }
+    duplicateCustomer.value = null
     if (props.customer) {
       formState.fullName = props.customer.fullName
       formState.phoneNumber = props.customer.phoneNumber
@@ -47,6 +51,28 @@ watch(
   }
 )
 
+watch(
+  () => formState.phoneNumber,
+  async (nextPhone) => {
+    const trimmed = nextPhone.trim()
+    if (!props.open || trimmed.length < 10) {
+      duplicateCustomer.value = null
+      return
+    }
+    const existing = await findCustomerByPhone(trimmed)
+    duplicateCustomer.value =
+      existing && existing.id !== props.customer?.id ? existing : null
+  }
+)
+
+function handleSelectExistingCustomer(): void {
+  if (!duplicateCustomer.value) {
+    return
+  }
+  emit('select-existing', duplicateCustomer.value)
+  emit('update:open', false)
+}
+
 function buildCustomerPayload(): CustomerInput {
   return {
     id: props.customer?.id ?? null,
@@ -58,6 +84,9 @@ function buildCustomerPayload(): CustomerInput {
 }
 
 async function handleSubmit(): Promise<void> {
+  if (duplicateCustomer.value) {
+    return
+  }
   const candidate = buildCustomerPayload()
   const parsed = customerSchema.safeParse(candidate)
   if (!parsed.success) {
@@ -126,6 +155,32 @@ async function handleSubmit(): Promise<void> {
             />
           </UFormField>
 
+          <UAlert
+            v-if="duplicateCustomer"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-user-check"
+            :title="$t('customers.form.duplicatePhoneTitle')"
+            :description="
+              $t('customers.form.duplicatePhoneDescription', {
+                name: duplicateCustomer.fullName,
+                phone: duplicateCustomer.phoneNumber
+              })
+            "
+          >
+            <template #actions>
+              <UButton
+                type="button"
+                color="warning"
+                variant="soft"
+                size="sm"
+                @click="handleSelectExistingCustomer"
+              >
+                {{ $t('customers.form.selectExistingCustomer') }}
+              </UButton>
+            </template>
+          </UAlert>
+
           <UFormField name="secondaryPhone" :label="$t('customers.form.secondaryPhoneLabel')">
             <CommonMaskedPhoneInput v-model="formState.secondaryPhone" />
           </UFormField>
@@ -138,7 +193,7 @@ async function handleSubmit(): Promise<void> {
             <UButton type="button" variant="outline" color="neutral" size="lg" @click="emit('update:open', false)">
               {{ $t('common.actions.cancel') }}
             </UButton>
-            <UButton type="submit" color="primary" size="lg" :loading="isSubmitting">
+            <UButton type="submit" color="primary" size="lg" :loading="isSubmitting" :disabled="Boolean(duplicateCustomer)">
               {{ $t('common.actions.save') }}
             </UButton>
           </div>

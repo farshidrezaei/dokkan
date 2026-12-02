@@ -4,10 +4,15 @@ import type { ProductRecord } from '~/types/domain'
 import { useShopConfigurationStore } from '~/stores/useShopConfigurationStore'
 import { formatPersianCurrency, formatPersianDigits } from '~/utils/persianNumbers'
 
-defineProps<{
+const PAGE_SIZE = 25
+
+const props = defineProps<{
   products: ProductRecord[]
+  totalCount: number
   isLoading: boolean
 }>()
+
+const page = defineModel<number>('page', { default: 1 })
 
 const emit = defineEmits<{
   addProduct: []
@@ -60,7 +65,7 @@ const productColumns = computed<TableColumn<ProductRecord>[]>(() => [
   />
 
   <UCard v-else :ui="{ body: 'p-0 sm:p-0' }">
-    <UTable :data="products" :columns="productColumns">
+    <UTable :data="props.products" :columns="productColumns">
       <template #name-cell="{ row }">
         <div class="font-bold">{{ row.original.name }}</div>
         <div class="flex flex-wrap items-center gap-2 mt-1">
@@ -119,5 +124,8 @@ const productColumns = computed<TableColumn<ProductRecord>[]>(() => [
         </div>
       </template>
     </UTable>
+    <div v-if="props.totalCount > PAGE_SIZE" class="flex justify-center p-3 border-t border-[var(--dk-border)]">
+      <UPagination v-model:page="page" :total="props.totalCount" :items-per-page="PAGE_SIZE" />
+    </div>
   </UCard>
 </template>

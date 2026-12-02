@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import type { ProductRecord } from '~/types/domain'
 import { useShopConfigurationStore } from '~/stores/useShopConfigurationStore'
 import { formatPersianCurrency, formatPersianDigits } from '~/utils/persianNumbers'
@@ -14,7 +15,27 @@ const emit = defineEmits<{
   'select-product': [product: ProductRecord]
 }>()
 
+const { t } = useI18n()
 const configurationStore = useShopConfigurationStore()
+
+const catalogColumns = computed<TableColumn<ProductRecord>[]>(() => [
+  { accessorKey: 'name', header: t('inventory.table.product') },
+  {
+    accessorKey: 'sellingPrice',
+    header: t('inventory.table.sellingPrice'),
+    meta: { class: { th: 'text-end', td: 'text-end font-bold text-[var(--dk-primary)] dk-tabular-numbers' } }
+  },
+  {
+    accessorKey: 'stockQuantity',
+    header: t('inventory.table.stock'),
+    meta: { class: { th: 'text-center', td: 'text-center text-[var(--dk-muted)] dk-tabular-numbers' } }
+  },
+  {
+    id: 'actions',
+    header: t('inventory.table.actions'),
+    meta: { class: { th: 'text-end', td: 'text-end' } }
+  }
+])
 </script>
 
 <template>
@@ -28,8 +49,10 @@ const configurationStore = useShopConfigurationStore()
       @update:model-value="emit('update:searchQuery', String($event ?? ''))"
     />
 
-    <div v-if="props.isLoading" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <USkeleton v-for="slot in 4" :key="slot" class="h-24 w-full rounded-2xl" />
+    <div v-if="props.isLoading" class="flex flex-col gap-3">
+      <USkeleton class="h-14 w-full rounded-xl" />
+      <USkeleton class="h-14 w-full rounded-xl" />
+      <USkeleton class="h-14 w-full rounded-xl" />
     </div>
 
     <UEmpty
@@ -38,30 +61,40 @@ const configurationStore = useShopConfigurationStore()
       :title="$t('common.empty.noResults')"
     />
 
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[30rem] overflow-y-auto p-0.5">
-      <button
-        v-for="product in props.products"
-        :key="product.id"
-        type="button"
-        class="text-start w-full p-4 rounded-2xl border border-[var(--dk-border)] bg-[var(--dk-surface)] shadow-xs flex flex-col gap-2 cursor-pointer transition-all hover:border-[var(--dk-primary)] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dk-primary)]"
-        @click="emit('select-product', product)"
-      >
-        <div class="flex items-start justify-between gap-2 min-w-0">
-          <span class="font-bold text-base text-[var(--dk-foreground)]">{{ product.name }}</span>
-          <UBadge v-if="product.isPriceStale" color="warning" variant="subtle" size="xs" class="shrink-0">
-            {{ $t('inventory.stalePriceBadge') }}
-          </UBadge>
-        </div>
-        <div class="flex items-center justify-between gap-2 text-sm dk-tabular-numbers">
-          <span class="font-bold text-[var(--dk-primary)]">
-            {{ formatPersianCurrency(product.sellingPrice) }}
-            {{ $t(configurationStore.currencyLabelKey) }}
-          </span>
-          <span class="text-[var(--dk-muted)]">
-            {{ formatPersianDigits(product.stockQuantity) }} {{ product.unit }}
-          </span>
-        </div>
-      </button>
-    </div>
+    <UCard v-else :ui="{ body: 'p-0 sm:p-0' }" class="max-h-[30rem] overflow-y-auto">
+      <UTable :data="props.products" :columns="catalogColumns" sticky>
+        <template #name-cell="{ row }">
+          <div class="flex items-center gap-2">
+            <span class="font-bold">{{ row.original.name }}</span>
+            <UBadge v-if="row.original.isPriceStale" color="warning" variant="subtle" size="xs">
+              {{ $t('inventory.stalePriceBadge') }}
+            </UBadge>
+          </div>
+        </template>
+
+        <template #sellingPrice-cell="{ row }">
+          {{ formatPersianCurrency(row.original.sellingPrice) }}
+          <span class="text-xs font-normal text-[var(--dk-muted)]">{{ $t(configurationStore.currencyLabelKey) }}</span>
+        </template>
+
+        <template #stockQuantity-cell="{ row }">
+          {{ formatPersianDigits(row.original.stockQuantity) }} {{ row.original.unit }}
+        </template>
+
+        <template #actions-cell="{ row }">
+          <div class="flex justify-end">
+            <UButton
+              color="primary"
+              variant="soft"
+              size="sm"
+              icon="i-lucide-plus"
+              @click="emit('select-product', row.original)"
+            >
+              {{ $t('common.actions.add') }}
+            </UButton>
+          </div>
+        </template>
+      </UTable>
+    </UCard>
   </section>
 </template>

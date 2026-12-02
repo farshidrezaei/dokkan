@@ -2,6 +2,9 @@ use super::queries::get_sale_by_id;
 use crate::domain::error::ApplicationError;
 use crate::domain::models::{CreateSaleInput, SaleRecord, SaleStatus};
 use crate::infrastructure::database::DatabaseHandle;
+use crate::infrastructure::inventory_repository::{
+    record_stock_movement_in_connection, StockMovementEntry,
+};
 use chrono::Utc;
 use rusqlite::{params, OptionalExtension};
 use uuid::Uuid;
@@ -33,7 +36,7 @@ pub fn create_sale(
         )?;
 
         let mut subtotal_amount: i64 = 0;
-        let mut prepared_items: Vec<(String, String, f64, i64, i64, i64)> = Vec::new();
+        let mut prepared_items: Vec<(String, String, f64, f64, i64, i64, i64)> = Vec::new();
 
         for item in &input.items {
             let row_data: Option<(String, i64, f64)> = transaction
@@ -60,6 +63,7 @@ pub fn create_sale(
                 item.product_id.clone(),
                 product_name,
                 item.quantity,
+                current_stock - item.quantity,
                 unit_purchase_price,
                 item.unit_selling_price,
                 line_total,
@@ -96,8 +100,15 @@ pub fn create_sale(
             ],
         )?;
 
-        for (product_id, product_name, quantity, purchase_price, selling_price, line_total) in
-            prepared_items
+        for (
+            product_id,
+            product_name,
+            quantity,
+            stock_after,
+            purchase_price,
+            selling_price,
+            line_total,
+        ) in prepared_items
         {
             let item_id = Uuid::new_v4().to_string();
             transaction.execute(
@@ -120,6 +131,18 @@ pub fn create_sale(
             transaction.execute(
                 "UPDATE products SET stock_quantity = stock_quantity - ?1, updated_at = ?2 WHERE id = ?3",
                 params![quantity, timestamp, product_id],
+            )?;
+            record_stock_movement_in_connection(
+                transaction,
+                StockMovementEntry {
+                    product_id: &product_id,
+                    movement_kind: "sale_out",
+                    quantity_delta: -quantity,
+                    quantity_after: stock_after,
+                    reference_id: Some(&sale_id),
+                    notes: None,
+                    timestamp: &timestamp,
+                },
             )?;
         }
 
@@ -193,9 +216,27 @@ pub fn void_sale(
         drop(statement);
 
         for (product_id, quantity) in items_to_restore {
+            let current_stock: f64 = transaction.query_row(
+                "SELECT stock_quantity FROM products WHERE id = ?1",
+                params![product_id],
+                |row| row.get(0),
+            )?;
+            let next_stock = current_stock + quantity;
             transaction.execute(
-                "UPDATE products SET stock_quantity = stock_quantity + ?1, updated_at = ?2 WHERE id = ?3",
-                params![quantity, timestamp, product_id],
+                "UPDATE products SET stock_quantity = ?1, updated_at = ?2 WHERE id = ?3",
+                params![next_stock, timestamp, product_id],
+            )?;
+            record_stock_movement_in_connection(
+                transaction,
+                StockMovementEntry {
+                    product_id: &product_id,
+                    movement_kind: "sale_void_restore",
+                    quantity_delta: quantity,
+                    quantity_after: next_stock,
+                    reference_id: Some(sale_id),
+                    notes: None,
+                    timestamp: &timestamp,
+                },
             )?;
         }
 

@@ -105,19 +105,28 @@ fn bucket_key_and_label(date: NaiveDate, period: CashflowPeriod) -> (String, Str
             format!("{:04}-{:02}", jalali.year, jalali.month),
             format_jalali_month_year(date),
         ),
+        CashflowPeriod::Yearly => (format!("{:04}", jalali.year), format!("{}", jalali.year)),
     }
 }
 
 pub fn build_cashflow_report(
     database_handle: &DatabaseHandle,
     period: CashflowPeriod,
+    start_date: Option<&str>,
+    end_date: Option<&str>,
 ) -> Result<CashflowReport, ApplicationError> {
     let lookback_days = match period {
         CashflowPeriod::Daily => 14,
         CashflowPeriod::Weekly => 84,
         CashflowPeriod::Monthly => 365,
+        CashflowPeriod::Yearly => 1825,
     };
-    let cutoff_date = local_today_naive_date() - Duration::days(lookback_days);
+    let today = local_today_naive_date();
+    let parsed_start = start_date.and_then(parse_timestamp_to_local_date);
+    let parsed_end = end_date.and_then(parse_timestamp_to_local_date);
+    let cutoff_date = parsed_start.unwrap_or_else(|| today - Duration::days(lookback_days));
+    let upper_date = parsed_end.unwrap_or(today);
+    let is_in_range = |date: NaiveDate| date >= cutoff_date && date <= upper_date;
 
     database_handle.with_connection(|connection| {
         let mut buckets: BTreeMap<String, (String, i64, i64)> = BTreeMap::new();
@@ -143,7 +152,7 @@ pub fn build_cashflow_report(
         for row_result in sales_rows {
             let (total_amount, created_at, cost_of_goods) = row_result?;
             if let Some(date) = parse_timestamp_to_local_date(&created_at) {
-                if date >= cutoff_date {
+                if is_in_range(date) {
                     total_sales_income += total_amount;
                     total_cost_of_goods += cost_of_goods;
                     let (sort_key, display_label) = bucket_key_and_label(date, period);
@@ -176,7 +185,7 @@ pub fn build_cashflow_report(
         for row_result in repair_rows {
             let (labor_fee, delivered_at, parts_selling, parts_cost) = row_result?;
             if let Some(date) = parse_timestamp_to_local_date(&delivered_at) {
-                if date >= cutoff_date {
+                if is_in_range(date) {
                     let revenue = labor_fee + parts_selling;
                     total_repair_income += revenue;
                     total_cost_of_goods += parts_cost;
@@ -202,7 +211,7 @@ pub fn build_cashflow_report(
         for row_result in deposit_rows {
             let (deposit_paid, received_at) = row_result?;
             if let Some(date) = parse_timestamp_to_local_date(&received_at) {
-                if date >= cutoff_date {
+                if is_in_range(date) {
                     total_repair_income += deposit_paid;
                     let (sort_key, display_label) = bucket_key_and_label(date, period);
                     let entry = buckets.entry(sort_key).or_insert((display_label, 0, 0));
@@ -219,7 +228,7 @@ pub fn build_cashflow_report(
         for row_result in expense_rows {
             let (amount, expense_date) = row_result?;
             if let Some(date) = parse_timestamp_to_local_date(&expense_date) {
-                if date >= cutoff_date {
+                if is_in_range(date) {
                     total_expenses += amount;
                     let (sort_key, display_label) = bucket_key_and_label(date, period);
                     let entry = buckets.entry(sort_key).or_insert((display_label, 0, 0));

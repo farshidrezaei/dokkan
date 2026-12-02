@@ -4,18 +4,22 @@ import type { ProductRecord } from '~/types/domain'
 import { useBarcodeScanner } from '~/composables/useBarcodeScanner'
 import { useInventory } from '~/composables/useInventory'
 import { useApplicationNotifications } from '~/composables/useApplicationNotifications'
+import { downloadCsvFile } from '~/utils/csvExport'
 
 const enum InventoryTab {
   Products = 'products',
   Categories = 'categories'
 }
 
+const PAGE_SIZE = 25
+
 const { t } = useI18n()
 const {
   categories,
   products,
+  totalProductsCount,
   isLoading,
-  refreshInventory,
+  searchProducts,
   createCategory,
   renameCategory,
   deleteCategory,
@@ -30,39 +34,47 @@ const selectedCategoryId = ref('')
 const shouldShowStaleOnly = ref(false)
 const shouldShowLowStockOnly = ref(false)
 const shouldShowArchived = ref(false)
+const currentPage = ref(1)
 const isCreatingCategory = ref(false)
 
 const isProductModalOpen = ref(false)
 const editingProduct = ref<ProductRecord | null>(null)
 const scannedInitialBarcode = ref<string | null>(null)
 const isBulkModalOpen = ref(false)
+const isPurchaseInvoiceModalOpen = ref(false)
 
 const inventoryTabs = computed<TabsItem[]>(() => [
   { label: t('inventory.tabs.products'), value: InventoryTab.Products, icon: 'i-lucide-package' },
   { label: t('inventory.tabs.categories'), value: InventoryTab.Categories, icon: 'i-lucide-folder-tree' }
 ])
 
-onMounted(() => {
-  void refreshInventory(shouldShowArchived.value)
-})
-
-watch(shouldShowArchived, (value) => {
-  void refreshInventory(value)
-})
-
-const filteredProducts = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return products.value.filter((product) => {
-    if (selectedCategoryId.value && product.categoryId !== selectedCategoryId.value) return false
-    if (shouldShowStaleOnly.value && !product.isPriceStale) return false
-    if (shouldShowLowStockOnly.value && !product.isLowStock) return false
-    if (!query) return true
-    return (
-      product.name.toLowerCase().includes(query) ||
-      (product.sku ?? '').toLowerCase().includes(query) ||
-      (product.barcode ?? '').toLowerCase().includes(query)
-    )
+async function loadFilteredInventory(): Promise<void> {
+  await searchProducts({
+    includeArchived: shouldShowArchived.value,
+    searchQuery: searchQuery.value.trim() || null,
+    categoryId: selectedCategoryId.value || null,
+    onlyStalePrices: shouldShowStaleOnly.value,
+    onlyLowStock: shouldShowLowStockOnly.value,
+    inStockOnly: false,
+    limit: PAGE_SIZE,
+    offset: (currentPage.value - 1) * PAGE_SIZE
   })
+}
+
+onMounted(() => {
+  void loadFilteredInventory()
+})
+
+watch(
+  [searchQuery, selectedCategoryId, shouldShowStaleOnly, shouldShowLowStockOnly, shouldShowArchived],
+  () => {
+    currentPage.value = 1
+    void loadFilteredInventory()
+  }
+)
+
+watch(currentPage, () => {
+  void loadFilteredInventory()
 })
 
 function openNewProductModal(): void {
@@ -135,12 +147,40 @@ async function handleToggleArchive(product: ProductRecord): Promise<void> {
     notifyError(error)
   }
 }
+
+function handleExportInventoryCsv(): void {
+  downloadCsvFile(
+    'dokkan-inventory',
+    [
+      t('inventory.table.product'),
+      t('inventory.table.category'),
+      t('inventory.table.purchasePrice'),
+      t('inventory.table.sellingPrice'),
+      t('inventory.table.stock'),
+      t('inventory.form.barcodeLabel')
+    ],
+    products.value.map((p) => [
+      p.name,
+      p.categoryName || '',
+      p.purchasePrice,
+      p.sellingPrice,
+      p.stockQuantity,
+      p.barcode || ''
+    ])
+  )
+}
 </script>
 
 <template>
   <div class="flex flex-col gap-6 max-w-6xl mx-auto">
     <CommonModulePageHeader title-key="inventory.title">
       <template #actions>
+        <UButton color="neutral" variant="outline" size="lg" icon="i-lucide-download" @click="handleExportInventoryCsv">
+          {{ $t('common.actions.exportCsv') }}
+        </UButton>
+        <UButton color="neutral" variant="outline" size="lg" icon="i-lucide-clipboard-plus" @click="isPurchaseInvoiceModalOpen = true">
+          {{ $t('inventory.purchaseInvoice.button') }}
+        </UButton>
         <UButton color="neutral" variant="outline" size="lg" icon="i-lucide-percent" @click="isBulkModalOpen = true">
           {{ $t('inventory.bulkPriceUpdate') }}
         </UButton>
@@ -175,7 +215,9 @@ async function handleToggleArchive(product: ProductRecord): Promise<void> {
       />
 
       <InventoryProductsTable
-        :products="filteredProducts"
+        v-model:page="currentPage"
+        :products="products"
+        :total-count="totalProductsCount"
         :is-loading="isLoading"
         @add-product="openNewProductModal"
         @edit-product="openEditProductModal"
@@ -188,13 +230,19 @@ async function handleToggleArchive(product: ProductRecord): Promise<void> {
       :product="editingProduct"
       :initial-barcode="scannedInitialBarcode"
       :categories="categories"
-      @saved="refreshInventory(shouldShowArchived)"
+      @saved="loadFilteredInventory()"
     />
 
     <InventoryBulkPriceUpdateModal
       v-model:open="isBulkModalOpen"
       :categories="categories"
-      @applied="refreshInventory(shouldShowArchived)"
+      @applied="loadFilteredInventory()"
+    />
+
+    <InventoryPurchaseInvoiceModal
+      v-model:open="isPurchaseInvoiceModalOpen"
+      :products="products"
+      @saved="loadFilteredInventory()"
     />
   </div>
 </template>

@@ -1,6 +1,7 @@
 use crate::domain::error::ApplicationError;
 use crate::domain::models::{
-    RepairPartInput, RepairSettlementInput, RepairStatus, RepairTicketInput, RepairTicketRecord,
+    PagedResult, RepairPartInput, RepairSearchFilter, RepairSettlementInput, RepairStatus,
+    RepairTicketInput, RepairTicketRecord,
 };
 use crate::domain::validation::{
     validate_positive_quantity, validate_repair_settlement_input, validate_repair_ticket_input,
@@ -12,6 +13,13 @@ pub fn list_repair_tickets(
     database_handle: &DatabaseHandle,
 ) -> Result<Vec<RepairTicketRecord>, ApplicationError> {
     repair_repository::list_repair_tickets(database_handle, None)
+}
+
+pub fn search_repair_tickets(
+    database_handle: &DatabaseHandle,
+    filter: RepairSearchFilter,
+) -> Result<PagedResult<RepairTicketRecord>, ApplicationError> {
+    repair_repository::search_repair_tickets(database_handle, &filter)
 }
 
 pub fn save_repair_ticket(

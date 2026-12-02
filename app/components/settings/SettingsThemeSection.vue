@@ -1,104 +1,72 @@
 <script setup lang="ts">
-import { ThemeMode, type ThemeColorTokens } from '~/types/domain'
+import { ThemeMode } from '~/types/domain'
 
 const props = defineProps<{
   activeThemeMode: ThemeMode
-  customTokens: ThemeColorTokens
   isSaving: boolean
 }>()
 
 const emit = defineEmits<{
   'select-mode': [mode: ThemeMode]
-  'update-custom-color': []
   save: []
 }>()
-
-const customTokenFields: Array<{ key: keyof ThemeColorTokens; labelKey: string }> = [
-  { key: 'primary', labelKey: 'settings.themeTokens.primary' },
-  { key: 'accent', labelKey: 'settings.themeTokens.accent' },
-  { key: 'background', labelKey: 'settings.themeTokens.background' },
-  { key: 'surface', labelKey: 'settings.themeTokens.surface' },
-  { key: 'foreground', labelKey: 'settings.themeTokens.foreground' }
-]
 </script>
 
 <template>
   <UCard>
     <div class="flex flex-col gap-5">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-lg font-bold">{{ $t('settings.appearanceTitle') }}</h2>
-        <p class="text-sm text-[var(--dk-muted)]">{{ $t('settings.themeContrastNote') }}</p>
-      </div>
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--dk-border)]">
+        <div class="flex flex-col gap-1">
+          <h2 class="text-lg font-bold">{{ $t('settings.appearanceTitle') }}</h2>
+          <p class="text-sm text-[var(--dk-muted)]">{{ $t('settings.themeContrastNote') }}</p>
+        </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <UButton
-          :variant="props.activeThemeMode === ThemeMode.Light ? 'solid' : 'outline'"
-          color="primary"
-          size="xl"
-          block
-          icon="i-lucide-sun"
-          @click="emit('select-mode', ThemeMode.Light)"
-        >
-          {{ $t('application.themes.light') }}
-        </UButton>
-
-        <UButton
-          :variant="props.activeThemeMode === ThemeMode.Dark ? 'solid' : 'outline'"
-          color="primary"
-          size="xl"
-          block
-          icon="i-lucide-moon"
-          @click="emit('select-mode', ThemeMode.Dark)"
-        >
-          {{ $t('application.themes.dark') }}
-        </UButton>
-
-        <UButton
-          :variant="props.activeThemeMode === ThemeMode.Custom ? 'solid' : 'outline'"
-          color="primary"
-          size="xl"
-          block
-          icon="i-lucide-palette"
-          @click="emit('select-mode', ThemeMode.Custom)"
-        >
-          {{ $t('application.themes.custom') }}
-        </UButton>
-      </div>
-
-      <div
-        v-if="props.activeThemeMode === ThemeMode.Custom"
-        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-4 border-t border-[var(--dk-border)]"
-      >
-        <UPopover v-for="field in customTokenFields" :key="field.key">
-          <UButton color="neutral" variant="outline" size="lg" block class="justify-start">
-            <template #leading>
-              <span
-                class="size-4 rounded-full border border-[var(--dk-border)] shrink-0"
-                :style="{ backgroundColor: props.customTokens[field.key] }"
-                aria-hidden="true"
-              />
-            </template>
-            {{ $t(field.labelKey) }}
+        <div class="flex items-center gap-2 p-1 rounded-[var(--ui-radius)] bg-[var(--dk-surface-elevated)] border border-[var(--dk-border)]">
+          <UButton
+            :variant="props.activeThemeMode !== ThemeMode.Dark ? 'solid' : 'ghost'"
+            :color="props.activeThemeMode !== ThemeMode.Dark ? 'primary' : 'neutral'"
+            size="md"
+            icon="i-lucide-sun"
+            @click="emit('select-mode', ThemeMode.Light)"
+          >
+            {{ $t('application.themes.light') }}
           </UButton>
+          <UButton
+            :variant="props.activeThemeMode === ThemeMode.Dark ? 'solid' : 'ghost'"
+            :color="props.activeThemeMode === ThemeMode.Dark ? 'primary' : 'neutral'"
+            size="md"
+            icon="i-lucide-moon"
+            @click="emit('select-mode', ThemeMode.Dark)"
+          >
+            {{ $t('application.themes.dark') }}
+          </UButton>
+        </div>
+      </div>
 
-          <template #content>
-            <UColorPicker
-              v-model="props.customTokens[field.key]"
-              class="p-3"
-              @update:model-value="emit('update-custom-color')"
-            />
-          </template>
-        </UPopover>
+      <SettingsThemeCustomizerControls />
+
+      <div class="p-4 rounded-[calc(var(--ui-radius)*1.5)] bg-[var(--dk-surface-elevated)] border border-[var(--dk-border)] flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-[var(--dk-muted)]">{{ $t('settings.themePreview.title') }}</span>
+          <span class="text-base font-bold text-[var(--dk-foreground)]">{{ $t('settings.themePreview.sampleHeading') }}</span>
+          <span class="text-sm text-[var(--dk-muted)]">{{ $t('settings.themePreview.sampleMuted') }}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <UBadge color="primary" variant="subtle" size="md">
+            {{ $t('settings.themePreview.sampleBadge') }}
+          </UBadge>
+          <UButton type="button" color="neutral" variant="outline" size="md">
+            {{ $t('common.actions.cancel') }}
+          </UButton>
+          <UButton type="button" color="primary" size="md">
+            {{ $t('settings.themePreview.sampleButton') }}
+          </UButton>
+        </div>
       </div>
 
       <div class="flex justify-end pt-3 border-t border-[var(--dk-border)]">
-        <UButton
-          type="button"
-          color="primary"
-          size="xl"
-          :loading="props.isSaving"
-          @click="emit('save')"
-        >
+        <UButton type="button" color="primary" size="xl" :loading="props.isSaving" @click="emit('save')">
           {{ $t('common.actions.save') }}
         </UButton>
       </div>

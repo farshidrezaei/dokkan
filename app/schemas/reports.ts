@@ -7,3 +7,7 @@ export const expenseSchema = z.object({
   notes: z.string().trim().max(500).nullable().optional(),
   expenseDate: z.string().trim().min(10, { message: 'validation.required' }).max(32)
 })
+
+export const updateExpenseSchema = expenseSchema.extend({
+  id: z.string().min(1, { message: 'validation.required' })
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CustomerHistory } from '~/types/domain'
+import { ConfirmationTier, type CustomerHistory } from '~/types/domain'
 import { customerLedgerAdjustmentSchema } from '~/schemas/customer'
 import { validateWithZodSchema } from '~/utils/zodFormValidation'
 import { useCustomers } from '~/composables/useCustomers'
@@ -20,12 +20,14 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const configurationStore = useShopConfigurationStore()
-const { getCustomerHistory, adjustCustomerLedger } = useCustomers()
+const { getCustomerHistory, adjustCustomerLedger, permanentlyDeleteCustomer } = useCustomers()
 const { printCustomerStatement } = usePrintableDocument()
 const { notifySuccess, notifyError } = useApplicationNotifications()
 
 const history = ref<CustomerHistory | null>(null)
 const isLoading = ref(false)
+const isDeleteConfirmOpen = ref(false)
+const isDeletingCustomer = ref(false)
 const formState = reactive<{
   entryKind: 'payment' | 'charge'
   amount: number
@@ -91,6 +93,22 @@ async function handleAddAdjustment(): Promise<void> {
     notifyError(error)
   } finally {
     isSubmitting.value = false
+  }
+}
+
+async function handleConfirmedPermanentDelete(): Promise<void> {
+  if (!props.customerId) return
+  isDeletingCustomer.value = true
+  try {
+    await permanentlyDeleteCustomer(props.customerId)
+    isDeleteConfirmOpen.value = false
+    notifySuccess('common.notifications.saved')
+    emit('updated')
+    emit('update:open', false)
+  } catch (error) {
+    notifyError(error)
+  } finally {
+    isDeletingCustomer.value = false
   }
 }
 </script>
@@ -186,8 +204,31 @@ async function handleAddAdjustment(): Promise<void> {
           </UForm>
 
           <CustomersCustomerHistoryTabs :history="history" />
+
+          <div class="flex justify-end border-t border-[var(--dk-border)] pt-3">
+            <UButton
+              variant="ghost"
+              color="error"
+              size="md"
+              icon="i-lucide-trash-2"
+              @click="isDeleteConfirmOpen = true"
+            >
+              {{ $t('customers.permanentDelete.button') }}
+            </UButton>
+          </div>
         </template>
       </div>
     </template>
   </UModal>
+
+  <CommonConfirmDialog
+    v-model:open="isDeleteConfirmOpen"
+    :tier="ConfirmationTier.Keyword"
+    title-key="customers.permanentDelete.title"
+    description-key="customers.permanentDelete.description"
+    confirm-label-key="customers.permanentDelete.button"
+    :required-keyword="$t('customers.permanentDelete.confirmKeyword')"
+    :is-submitting="isDeletingCustomer"
+    @confirm="handleConfirmedPermanentDelete"
+  />
 </template>

@@ -1,64 +1,65 @@
 <script setup lang="ts">
-import {
-  ConfirmationTier,
-  PaymentMethod,
-  UNSELECTED_OPTION_SENTINEL,
-  type ProductRecord,
-  type SaleRecord
-} from '~/types/domain'
+import { PaymentMethod } from '~/types/domain'
 import { createSaleSchema } from '~/schemas/sales'
 import { useBarcodeScanner } from '~/composables/useBarcodeScanner'
 import { useInventory } from '~/composables/useInventory'
 import { useCustomers } from '~/composables/useCustomers'
 import { useSales } from '~/composables/useSales'
+import { useSalesPosState } from '~/composables/useSalesPosState'
 import { usePrintableDocument } from '~/composables/usePrintableDocument'
 import { useApplicationNotifications } from '~/composables/useApplicationNotifications'
 import { buildCustomerSearchOptions } from '~/utils/customerOptions'
-import type {
-  SalesCartLineItem,
-  SalesCheckoutFormState
-} from '~/components/sales/SalesCartPanel.vue'
+
+const CATALOG_PAGE_SIZE = 30
 
 const { t } = useI18n()
-const { products, isLoading: isLoadingProducts, refreshInventory, findProductByBarcode } =
+const { categories, products, isLoading: isLoadingProducts, searchProducts, findProductByBarcode } =
   useInventory()
 const { customers, refreshCustomers } = useCustomers()
-const { recentSales, isLoading: isLoadingSales, refreshRecentSales, createSale, voidSale } =
-  useSales()
+const { createSale } = useSales()
+const {
+  cartItems,
+  parkedCarts,
+  checkoutFormState,
+  subtotalAmount,
+  totalPayableAmount,
+  remainingCreditAmount,
+  changeDueAmount,
+  buildSalePayload,
+  addProductToCart,
+  removeCartLine,
+  resetCart,
+  parkCurrentCart,
+  restoreParkedCart,
+  discardParkedCart
+} = useSalesPosState()
 const { printSaleInvoice } = usePrintableDocument()
 const { notifySuccess, notifyError } = useApplicationNotifications()
 
 const searchQuery = ref('')
-const cartItems = ref<SalesCartLineItem[]>([])
-const checkoutFormState = reactive<SalesCheckoutFormState>({
-  customerId: UNSELECTED_OPTION_SENTINEL,
-  paymentMethod: PaymentMethod.Cash,
-  discountAmount: 0,
-  paidAmount: 0
-})
 const isSubmitting = ref(false)
-const saleToVoid = ref<SaleRecord | null>(null)
-const isVoidConfirmOpen = ref(false)
+const isQuickAddProductOpen = ref(false)
+const scannedUnknownBarcode = ref<string | null>(null)
+
+async function loadCatalog(): Promise<void> {
+  await searchProducts({
+    includeArchived: false,
+    searchQuery: searchQuery.value.trim() || null,
+    categoryId: null,
+    onlyStalePrices: false,
+    onlyLowStock: false,
+    inStockOnly: true,
+    limit: CATALOG_PAGE_SIZE,
+    offset: 0
+  })
+}
 
 onMounted(() => {
-  void Promise.all([refreshInventory(), refreshCustomers(), refreshRecentSales()])
+  void Promise.all([loadCatalog(), refreshCustomers()])
 })
 
-const filteredProducts = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return products.value.filter((product) => {
-    if (product.stockQuantity <= 0) {
-      return false
-    }
-    if (!query) {
-      return true
-    }
-    return (
-      product.name.toLowerCase().includes(query) ||
-      (product.sku ?? '').toLowerCase().includes(query) ||
-      (product.barcode ?? '').toLowerCase().includes(query)
-    )
-  })
+watch(searchQuery, () => {
+  void loadCatalog()
 })
 
 const customerOptions = computed(() => buildCustomerSearchOptions(customers.value))
@@ -69,78 +70,12 @@ const paymentMethodOptions = computed(() => [
   { label: t('sales.paymentMethods.creditLedger'), value: PaymentMethod.CreditLedger }
 ])
 
-const subtotalAmount = computed(() =>
-  cartItems.value.reduce(
-    (sum, line) => sum + Math.round(line.quantity * line.unitSellingPrice),
-    0
-  )
-)
-
-const totalPayableAmount = computed(() =>
-  Math.max(0, subtotalAmount.value - checkoutFormState.discountAmount)
-)
-
-watch([totalPayableAmount, () => checkoutFormState.paymentMethod], ([total, method]) => {
-  if (method === PaymentMethod.CreditLedger) {
-    checkoutFormState.paidAmount = 0
-  } else {
-    checkoutFormState.paidAmount = total
-  }
-})
-
-const remainingCreditAmount = computed(() =>
-  Math.max(0, totalPayableAmount.value - checkoutFormState.paidAmount)
-)
-
-const changeDueAmount = computed(() =>
-  Math.max(0, checkoutFormState.paidAmount - totalPayableAmount.value)
-)
-
-function buildSalePayload() {
-  const customerId =
-    checkoutFormState.customerId && checkoutFormState.customerId !== UNSELECTED_OPTION_SENTINEL
-      ? checkoutFormState.customerId
-      : null
-  return {
-    customerId,
-    items: cartItems.value.map((line) => ({
-      productId: line.product.id,
-      quantity: Number(line.quantity),
-      unitSellingPrice: line.unitSellingPrice
-    })),
-    discountAmount: checkoutFormState.discountAmount,
-    paidAmount: checkoutFormState.paidAmount,
-    paymentMethod: checkoutFormState.paymentMethod,
-    notes: null
-  }
-}
-
-function addProductToCart(product: ProductRecord): void {
-  const existing = cartItems.value.find((line) => line.product.id === product.id)
-  if (existing) {
-    if (existing.quantity + 1 <= product.stockQuantity) {
-      existing.quantity += 1
-    } else {
-      notifyError({ translationKey: 'errors.insufficientStock' })
-    }
-    return
-  }
-
-  cartItems.value.push({
-    product,
-    quantity: product.stockQuantity >= 1 ? 1 : product.stockQuantity,
-    unitSellingPrice: product.sellingPrice
-  })
-}
-
-function removeCartLine(productId: string): void {
-  cartItems.value = cartItems.value.filter((line) => line.product.id !== productId)
-}
-
 useBarcodeScanner(async (barcodeValue) => {
+  if (isQuickAddProductOpen.value) return
   const matched = await findProductByBarcode(barcodeValue)
   if (!matched) {
-    notifyError({ translationKey: 'sales.barcodeNotFound' })
+    scannedUnknownBarcode.value = barcodeValue
+    isQuickAddProductOpen.value = true
     return
   }
   addProductToCart(matched)
@@ -157,15 +92,10 @@ async function handleCheckout(shouldPrintAfterSave: boolean): Promise<void> {
   isSubmitting.value = true
   try {
     const savedSale = await createSale(payload)
-    cartItems.value = []
-    checkoutFormState.discountAmount = 0
-    checkoutFormState.paidAmount = 0
-    checkoutFormState.customerId = UNSELECTED_OPTION_SENTINEL
-    await refreshInventory()
+    resetCart()
+    await loadCatalog()
     notifySuccess('sales.saleCompleted')
-    if (shouldPrintAfterSave) {
-      await printSaleInvoice(savedSale)
-    }
+    if (shouldPrintAfterSave) await printSaleInvoice(savedSale)
   } catch (error) {
     notifyError(error)
   } finally {
@@ -173,38 +103,38 @@ async function handleCheckout(shouldPrintAfterSave: boolean): Promise<void> {
   }
 }
 
-function requestVoidSale(sale: SaleRecord): void {
-  saleToVoid.value = sale
-  isVoidConfirmOpen.value = true
-}
-
-async function handleConfirmedVoidSale(): Promise<void> {
-  if (!saleToVoid.value) {
-    return
-  }
-  isSubmitting.value = true
-  try {
-    await voidSale(saleToVoid.value.id)
-    isVoidConfirmOpen.value = false
-    saleToVoid.value = null
-    await refreshInventory()
-    notifySuccess('sales.saleVoided')
-  } catch (error) {
-    notifyError(error)
-  } finally {
-    isSubmitting.value = false
+async function handleQuickProductSaved(): Promise<void> {
+  await loadCatalog()
+  if (scannedUnknownBarcode.value) {
+    const matched = await findProductByBarcode(scannedUnknownBarcode.value)
+    if (matched && matched.stockQuantity > 0) addProductToCart(matched)
+    scannedUnknownBarcode.value = null
   }
 }
 </script>
 
 <template>
   <div class="flex flex-col gap-6 max-w-6xl mx-auto">
-    <CommonModulePageHeader title-key="sales.title" subtitle-key="sales.barcodeHint" />
+    <CommonModulePageHeader title-key="sales.title" subtitle-key="sales.barcodeHint">
+      <template #actions>
+        <UButton color="neutral" variant="outline" size="lg" icon="i-lucide-receipt" to="/invoices">
+          {{ $t('navigation.invoices') }}
+        </UButton>
+      </template>
+    </CommonModulePageHeader>
+
+    <SalesParkedCartsBar
+      :parked-carts="parkedCarts"
+      :can-park-current="cartItems.length > 0"
+      @park-current="parkCurrentCart"
+      @restore-cart="restoreParkedCart"
+      @discard-cart="discardParkedCart"
+    />
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <SalesProductCatalog
         v-model:search-query="searchQuery"
-        :products="filteredProducts"
+        :products="products"
         :is-loading="isLoadingProducts"
         @select-product="addProductToCart"
       />
@@ -225,21 +155,12 @@ async function handleConfirmedVoidSale(): Promise<void> {
       />
     </div>
 
-    <SalesRecentInvoices
-      :sales="recentSales"
-      :is-loading="isLoadingSales"
-      @print-sale="printSaleInvoice"
-      @request-void="requestVoidSale"
-    />
-
-    <CommonConfirmDialog
-      v-model:open="isVoidConfirmOpen"
-      :tier="ConfirmationTier.Standard"
-      title-key="sales.voidConfirmTitle"
-      description-key="sales.voidConfirmDescription"
-      confirm-label-key="sales.voidInvoiceButton"
-      :is-submitting="isSubmitting"
-      @confirm="handleConfirmedVoidSale"
+    <InventoryProductFormModal
+      v-model:open="isQuickAddProductOpen"
+      :product="null"
+      :initial-barcode="scannedUnknownBarcode"
+      :categories="categories"
+      @saved="handleQuickProductSaved"
     />
   </div>
 </template>

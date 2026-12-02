@@ -73,3 +73,45 @@ export interface PriceHistoryRecord {
   changeReason: string
   createdAt: string
 }
+
+export interface StockMovementRecord {
+  id: string
+  productId: string
+  movementKind: string
+  quantityDelta: number
+  quantityAfter: number
+  referenceId?: string | null
+  notes?: string | null
+  createdAt: string
+}
+
+export interface PurchaseInvoiceItemInput {
+  productId: string
+  quantity: number
+  unitPurchasePrice: number
+}
+
+export interface CreatePurchaseInvoiceInput {
+  supplierName: string
+  items: PurchaseInvoiceItemInput[]
+  notes?: string | null
+}
+
+export interface PurchaseInvoiceItemRecord {
+  id: string
+  productId: string
+  productNameSnapshot: string
+  quantity: number
+  unitPurchasePrice: number
+  lineTotal: number
+}
+
+export interface PurchaseInvoiceRecord {
+  id: string
+  invoiceNumber: number
+  supplierName: string
+  totalAmount: number
+  notes?: string | null
+  createdAt: string
+  items: PurchaseInvoiceItemRecord[]
+}

@@ -73,9 +73,11 @@ async function handleSubmitSetup(): Promise<void> {
     <UCard class="w-full max-w-2xl">
       <div class="flex flex-col gap-6">
         <div class="flex items-center gap-4">
-          <div class="h-14 w-14 rounded-2xl bg-[var(--dk-primary)] text-[var(--dk-primary-foreground)] flex items-center justify-center shrink-0">
-            <UIcon name="i-lucide-store" class="w-7 h-7" />
-          </div>
+          <img
+            src="/logo.png"
+            :alt="$t('application.name')"
+            class="h-16 w-16 rounded-[calc(var(--ui-radius)*1.5)] object-contain shrink-0"
+          />
           <div class="flex flex-col gap-1">
             <h1 class="text-2xl font-bold text-[var(--dk-foreground)]">
               {{ $t('authentication.setupTitle') }}

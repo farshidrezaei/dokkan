@@ -1,8 +1,9 @@
 [package]
 name = "dokkan"
-version = "0.1.0"
+version = "1.0.0"
 description = "Offline-first Persian shop management desktop application"
 authors = ["Dokkan Contributors"]
+license = "MIT"
 edition = "2021"
 
 [lib]

@@ -1,114 +1,17 @@
+use super::product_queries::map_product_row;
+use super::stock_movements::{record_stock_movement_in_connection, StockMovementEntry};
 use crate::domain::error::ApplicationError;
 use crate::domain::models::{ProductInput, ProductRecord};
 use crate::infrastructure::database::DatabaseHandle;
-use chrono::{DateTime, Duration, Utc};
-use rusqlite::{params, OptionalExtension, Row};
-use std::collections::HashMap;
+use chrono::Utc;
+use rusqlite::{params, OptionalExtension};
 use uuid::Uuid;
 
-fn map_product_row(
-    row: &Row<'_>,
-    stale_price_threshold_days: i64,
-) -> Result<ProductRecord, rusqlite::Error> {
-    let attributes_raw: String = row.get(10)?;
-    let custom_attributes: HashMap<String, String> =
-        serde_json::from_str(&attributes_raw).unwrap_or_default();
-    let price_updated_at: String = row.get(11)?;
-    let stock_quantity: f64 = row.get(8)?;
-    let minimum_stock_alert: f64 = row.get(9)?;
-    let is_archived_int: i64 = row.get(12)?;
-
-    let is_price_stale = compute_is_price_stale(&price_updated_at, stale_price_threshold_days);
-    let is_low_stock = stock_quantity <= minimum_stock_alert;
-
-    Ok(ProductRecord {
-        id: row.get(0)?,
-        category_id: row.get(1)?,
-        category_name: row.get(2)?,
-        sku: row.get(3)?,
-        barcode: row.get(4)?,
-        name: row.get(5)?,
-        unit: row.get(6)?,
-        purchase_price: row.get(7)?,
-        selling_price: row.get(15)?,
-        stock_quantity,
-        minimum_stock_alert,
-        custom_attributes,
-        price_updated_at,
-        is_price_stale,
-        is_low_stock,
-        is_archived: is_archived_int != 0,
-        created_at: row.get(13)?,
-        updated_at: row.get(14)?,
-    })
-}
-
-pub fn compute_is_price_stale(price_updated_at: &str, threshold_days: i64) -> bool {
-    if let Ok(parsed) = DateTime::parse_from_rfc3339(price_updated_at) {
-        let cutoff = Utc::now() - Duration::days(threshold_days);
-        return parsed.with_timezone(&Utc) < cutoff;
-    }
-    false
-}
-
-pub fn list_products(
-    database_handle: &DatabaseHandle,
-    include_archived: bool,
-    stale_price_threshold_days: i64,
-) -> Result<Vec<ProductRecord>, ApplicationError> {
-    database_handle.with_connection(|connection| {
-        let query = if include_archived {
-            "SELECT p.id, p.category_id, c.name, p.sku, p.barcode, p.name, p.unit,
-                    p.purchase_price, p.stock_quantity, p.minimum_stock_alert,
-                    p.custom_attributes_json, p.price_updated_at, p.is_archived,
-                    p.created_at, p.updated_at, p.selling_price
-             FROM products p
-             LEFT JOIN categories c ON c.id = p.category_id
-             ORDER BY p.is_archived ASC, p.name ASC"
-        } else {
-            "SELECT p.id, p.category_id, c.name, p.sku, p.barcode, p.name, p.unit,
-                    p.purchase_price, p.stock_quantity, p.minimum_stock_alert,
-                    p.custom_attributes_json, p.price_updated_at, p.is_archived,
-                    p.created_at, p.updated_at, p.selling_price
-             FROM products p
-             LEFT JOIN categories c ON c.id = p.category_id
-             WHERE p.is_archived = 0
-             ORDER BY p.name ASC"
-        };
-
-        let mut statement = connection.prepare(query)?;
-        let rows =
-            statement.query_map([], |row| map_product_row(row, stale_price_threshold_days))?;
-        let mut products = Vec::new();
-        for row_result in rows {
-            products.push(row_result?);
-        }
-        Ok(products)
-    })
-}
-
-pub fn find_product_by_barcode(
-    database_handle: &DatabaseHandle,
-    barcode: &str,
-    stale_price_threshold_days: i64,
-) -> Result<Option<ProductRecord>, ApplicationError> {
-    let trimmed = barcode.trim();
-    database_handle.with_connection(|connection| {
-        let record = connection
-            .query_row(
-                "SELECT p.id, p.category_id, c.name, p.sku, p.barcode, p.name, p.unit,
-                        p.purchase_price, p.stock_quantity, p.minimum_stock_alert,
-                        p.custom_attributes_json, p.price_updated_at, p.is_archived,
-                        p.created_at, p.updated_at, p.selling_price
-                 FROM products p
-                 LEFT JOIN categories c ON c.id = p.category_id
-                 WHERE p.barcode = ?1 AND p.is_archived = 0",
-                params![trimmed],
-                |row| map_product_row(row, stale_price_threshold_days),
-            )
-            .optional()?;
-        Ok(record)
-    })
+fn normalize_optional_string(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(ToOwned::to_owned)
 }
 
 pub fn upsert_product(
@@ -117,24 +20,9 @@ pub fn upsert_product(
     stale_price_threshold_days: i64,
 ) -> Result<ProductRecord, ApplicationError> {
     let timestamp = Utc::now().to_rfc3339();
-    let normalized_barcode = input
-        .barcode
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(ToOwned::to_owned);
-    let normalized_sku = input
-        .sku
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(ToOwned::to_owned);
-    let normalized_category_id = input
-        .category_id
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(ToOwned::to_owned);
+    let normalized_barcode = normalize_optional_string(input.barcode.as_deref());
+    let normalized_sku = normalize_optional_string(input.sku.as_deref());
+    let normalized_category_id = normalize_optional_string(input.category_id.as_deref());
     let attributes_json = serde_json::to_string(&input.custom_attributes)
         .map_err(|_| ApplicationError::BackupFailed("serialize attributes failed".to_string()))?;
 
@@ -158,14 +46,14 @@ pub fn upsert_product(
 
         match input.id.as_deref().filter(|value| !value.trim().is_empty()) {
             Some(existing_id) => {
-                let previous_selling_price: Option<i64> = transaction
+                let previous_row: Option<(i64, f64)> = transaction
                     .query_row(
-                        "SELECT selling_price FROM products WHERE id = ?1",
+                        "SELECT selling_price, stock_quantity FROM products WHERE id = ?1",
                         params![existing_id],
-                        |row| row.get(0),
+                        |row| Ok((row.get(0)?, row.get(1)?)),
                     )
                     .optional()?;
-                let Some(previous_price) = previous_selling_price else {
+                let Some((previous_price, previous_stock)) = previous_row else {
                     return Err(ApplicationError::NotFound(existing_id.to_string()));
                 };
 
@@ -211,6 +99,22 @@ pub fn upsert_product(
                     ],
                 )?;
 
+                let stock_delta = input.stock_quantity - previous_stock;
+                if stock_delta.abs() > f64::EPSILON {
+                    record_stock_movement_in_connection(
+                        transaction,
+                        StockMovementEntry {
+                            product_id: existing_id,
+                            movement_kind: "manual_adjustment",
+                            quantity_delta: stock_delta,
+                            quantity_after: input.stock_quantity,
+                            reference_id: None,
+                            notes: None,
+                            timestamp: &timestamp,
+                        },
+                    )?;
+                }
+
                 Ok(existing_id.to_string())
             }
             None => {
@@ -236,6 +140,20 @@ pub fn upsert_product(
                         timestamp
                     ],
                 )?;
+                if input.stock_quantity > 0.0 {
+                    record_stock_movement_in_connection(
+                        transaction,
+                        StockMovementEntry {
+                            product_id: &new_id,
+                            movement_kind: "initial_stock",
+                            quantity_delta: input.stock_quantity,
+                            quantity_after: input.stock_quantity,
+                            reference_id: None,
+                            notes: None,
+                            timestamp: &timestamp,
+                        },
+                    )?;
+                }
                 Ok(new_id)
             }
         }

@@ -1,90 +1,110 @@
-import { ThemeMode, type ThemeColorTokens } from '~/types/domain'
+import { ThemeMode } from '~/types/domain'
+import {
+  DEFAULT_RADIUS_TOKEN,
+  type NeutralColorName,
+  type PrimaryColorName,
+  type RadiusTokenValue
+} from '~/utils/themeCustomizer'
 
-const CUSTOM_TOKEN_CSS_MAP: Record<keyof ThemeColorTokens, string> = {
-  background: '--dk-background',
-  surface: '--dk-surface',
-  surfaceElevated: '--dk-surface-elevated',
-  border: '--dk-border',
-  foreground: '--dk-foreground',
-  muted: '--dk-muted',
-  primary: '--dk-primary',
-  primaryForeground: '--dk-primary-foreground',
-  accent: '--dk-accent'
-}
+const PREFERENCES_STORAGE_KEY = 'dokkan-theme-preferences'
 
 export function useApplicationTheme() {
   const colorMode = useColorMode()
+  const appConfig = useAppConfig()
   const activeThemeMode = useState<ThemeMode>('dokkan-theme-mode', () => ThemeMode.Light)
+  const primaryColor = useState<PrimaryColorName>('dokkan-primary-color', () => 'teal')
+  const neutralColor = useState<NeutralColorName>('dokkan-neutral-color', () => 'slate')
+  const radiusToken = useState<RadiusTokenValue>('dokkan-radius-token', () => DEFAULT_RADIUS_TOKEN)
+  const hasLoadedStoredPreferences = useState<boolean>('dokkan-theme-loaded', () => false)
 
-  function clearCustomCssTokens(): void {
-    if (!import.meta.client) {
-      return
-    }
+  function persistPreferences(): void {
+    if (!import.meta.client) return
+    localStorage.setItem(
+      PREFERENCES_STORAGE_KEY,
+      JSON.stringify({
+        primary: primaryColor.value,
+        neutral: neutralColor.value,
+        radius: radiusToken.value
+      })
+    )
+  }
+
+  function syncMonochromePrimaryOverrides(): void {
+    if (!import.meta.client) return
     const rootStyle = document.documentElement.style
-    for (const cssVariable of Object.values(CUSTOM_TOKEN_CSS_MAP)) {
-      rootStyle.removeProperty(cssVariable)
-    }
-  }
-
-  function readComputedThemeTokens(): ThemeColorTokens {
-    if (!import.meta.client) {
-      return {
-        background: '',
-        surface: '',
-        surfaceElevated: '',
-        border: '',
-        foreground: '',
-        muted: '',
-        primary: '',
-        primaryForeground: '',
-        accent: ''
-      }
-    }
-
-    const computedStyle = getComputedStyle(document.documentElement)
-    return {
-      background: computedStyle.getPropertyValue('--dk-background').trim(),
-      surface: computedStyle.getPropertyValue('--dk-surface').trim(),
-      surfaceElevated: computedStyle.getPropertyValue('--dk-surface-elevated').trim(),
-      border: computedStyle.getPropertyValue('--dk-border').trim(),
-      foreground: computedStyle.getPropertyValue('--dk-foreground').trim(),
-      muted: computedStyle.getPropertyValue('--dk-muted').trim(),
-      primary: computedStyle.getPropertyValue('--dk-primary').trim(),
-      primaryForeground: computedStyle.getPropertyValue('--dk-primary-foreground').trim(),
-      accent: computedStyle.getPropertyValue('--dk-accent').trim()
-    }
-  }
-
-  function applyThemeMode(mode: ThemeMode, customTokens?: ThemeColorTokens | null): void {
-    activeThemeMode.value = mode
-
-    if (mode === ThemeMode.Dark) {
-      clearCustomCssTokens()
-      colorMode.preference = 'dark'
+    if (primaryColor.value === 'black') {
+      const isDark = activeThemeMode.value === ThemeMode.Dark
+      const monoPrimary = isDark ? 'var(--ui-color-neutral-50)' : 'var(--ui-color-neutral-900)'
+      const monoHover = isDark ? 'var(--ui-color-neutral-200)' : 'var(--ui-color-neutral-800)'
+      const monoForeground = isDark ? 'var(--ui-color-neutral-950)' : '#FFFFFF'
+      rootStyle.setProperty('--ui-primary', monoPrimary)
+      rootStyle.setProperty('--dk-primary', monoPrimary)
+      rootStyle.setProperty('--dk-primary-hover', monoHover)
+      rootStyle.setProperty('--dk-primary-foreground', monoForeground)
+      rootStyle.setProperty('--dk-ring', monoPrimary)
       return
     }
+    rootStyle.removeProperty('--ui-primary')
+    rootStyle.removeProperty('--dk-primary')
+    rootStyle.removeProperty('--dk-primary-hover')
+    rootStyle.removeProperty('--dk-primary-foreground')
+    rootStyle.removeProperty('--dk-ring')
+  }
 
-    if (mode === ThemeMode.Light) {
-      clearCustomCssTokens()
-      colorMode.preference = 'light'
-      return
-    }
-
-    colorMode.preference = 'light'
-    if (import.meta.client && customTokens) {
+  function applyCustomizerSettings(
+    primary: PrimaryColorName,
+    neutral: NeutralColorName,
+    radius: RadiusTokenValue
+  ): void {
+    primaryColor.value = primary
+    neutralColor.value = neutral
+    radiusToken.value = radius
+    appConfig.ui.colors.primary = primary === 'black' ? 'neutral' : primary
+    appConfig.ui.colors.neutral = neutral
+    if (import.meta.client) {
       const rootStyle = document.documentElement.style
-      for (const [tokenKey, cssVariable] of Object.entries(CUSTOM_TOKEN_CSS_MAP)) {
-        const value = customTokens[tokenKey as keyof ThemeColorTokens]
-        if (value) {
-          rootStyle.setProperty(cssVariable, value)
-        }
-      }
+      rootStyle.setProperty('--ui-radius', radius)
+      rootStyle.setProperty('--dk-radius', radius)
+      syncMonochromePrimaryOverrides()
+      persistPreferences()
     }
+  }
+
+  function loadStoredCustomizerPreferences(): void {
+    if (!import.meta.client || hasLoadedStoredPreferences.value) return
+    hasLoadedStoredPreferences.value = true
+    try {
+      const raw = localStorage.getItem(PREFERENCES_STORAGE_KEY)
+      if (!raw) return
+      const parsed = JSON.parse(raw) as {
+        primary?: PrimaryColorName
+        neutral?: NeutralColorName
+        radius?: RadiusTokenValue
+      }
+      applyCustomizerSettings(
+        parsed.primary ?? 'teal',
+        parsed.neutral ?? 'slate',
+        parsed.radius ?? DEFAULT_RADIUS_TOKEN
+      )
+    } catch {
+      // Ignore malformed stored preferences
+    }
+  }
+
+  function applyThemeMode(mode: ThemeMode): void {
+    const resolvedMode = mode === ThemeMode.Dark ? ThemeMode.Dark : ThemeMode.Light
+    activeThemeMode.value = resolvedMode
+    loadStoredCustomizerPreferences()
+    colorMode.preference = resolvedMode === ThemeMode.Dark ? 'dark' : 'light'
+    applyCustomizerSettings(primaryColor.value, neutralColor.value, radiusToken.value)
   }
 
   return {
     activeThemeMode,
-    readComputedThemeTokens,
+    primaryColor,
+    neutralColor,
+    radiusToken,
+    applyCustomizerSettings,
     applyThemeMode
   }
 }

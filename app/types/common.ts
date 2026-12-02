@@ -47,7 +47,8 @@ export enum PriceRoundingStrategy {
 export enum CashflowPeriod {
   Daily = 'daily',
   Weekly = 'weekly',
-  Monthly = 'monthly'
+  Monthly = 'monthly',
+  Yearly = 'yearly'
 }
 
 export enum ConfirmationTier {
@@ -60,4 +61,35 @@ export interface ApplicationErrorPayload {
   code: string
   translationKey: string
   details?: string
+}
+
+export interface PagedResult<T> {
+  items: T[]
+  totalCount: number
+}
+
+export interface ProductSearchFilter {
+  includeArchived: boolean
+  searchQuery: string | null
+  categoryId: string | null
+  onlyStalePrices: boolean
+  onlyLowStock: boolean
+  inStockOnly: boolean
+  limit: number
+  offset: number
+}
+
+export interface CustomerSearchFilter {
+  includeArchived: boolean
+  searchQuery: string | null
+  debtorsOnly: boolean
+  limit: number
+  offset: number
+}
+
+export interface RepairSearchFilter {
+  searchQuery: string | null
+  status: RepairStatus | null
+  limit: number
+  offset: number
 }

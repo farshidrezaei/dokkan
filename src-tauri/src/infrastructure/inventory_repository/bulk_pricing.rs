@@ -1,4 +1,4 @@
-use super::products::list_products;
+use super::product_queries::list_products;
 use crate::domain::error::ApplicationError;
 use crate::domain::models::{BulkPricePreviewItem, PriceHistoryRecord};
 use crate::domain::pricing::{calculate_adjusted_price, PriceRoundingStrategy};

@@ -42,5 +42,5 @@ Rust Backend (src-tauri/src/)
 
 1. User submits form -> Zod schema validates in frontend (`app/schemas/`) -> displays localized `fa.json` field errors if invalid.
 2. Valid payload crosses IPC (`app/composables/useTauriCommands.ts`) -> Tauri command (`src-tauri/src/commands/*_commands.rs`) delegates to application service (`src-tauri/src/application/*_service.rs`) -> `domain::validation::validate_*` re-validates every input independently.
-3. Domain logic executes inside an atomic SQLite transaction (`DatabaseHandle::with_transaction`).
+3. Domain logic executes inside an atomic SQLite transaction (`DatabaseHandle::with_transaction`) and logs immutable audit trails (`price_history`, `stock_movements`, `customer_ledger_entries`).
 4. Typed DTO returns to frontend; `ApplicationErrorPayload` maps cleanly to localized user feedback via `formatApplicationError`.

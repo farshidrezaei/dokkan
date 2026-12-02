@@ -91,3 +91,55 @@ pub struct PriceHistoryRecord {
     pub change_reason: String,
     pub created_at: String,
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StockMovementRecord {
+    pub id: String,
+    pub product_id: String,
+    pub movement_kind: String,
+    pub quantity_delta: f64,
+    pub quantity_after: f64,
+    pub reference_id: Option<String>,
+    pub notes: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseInvoiceItemInput {
+    pub product_id: String,
+    pub quantity: f64,
+    pub unit_purchase_price: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatePurchaseInvoiceInput {
+    pub supplier_name: String,
+    pub items: Vec<PurchaseInvoiceItemInput>,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseInvoiceItemRecord {
+    pub id: String,
+    pub product_id: String,
+    pub product_name_snapshot: String,
+    pub quantity: f64,
+    pub unit_purchase_price: i64,
+    pub line_total: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseInvoiceRecord {
+    pub id: String,
+    pub invoice_number: i64,
+    pub supplier_name: String,
+    pub total_amount: i64,
+    pub notes: Option<String>,
+    pub created_at: String,
+    pub items: Vec<PurchaseInvoiceItemRecord>,
+}

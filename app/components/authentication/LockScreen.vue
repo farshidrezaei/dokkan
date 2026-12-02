@@ -83,9 +83,11 @@ async function handleUnlock(): Promise<void> {
     <UCard class="w-full max-w-md">
       <div class="flex flex-col gap-6">
         <div class="flex flex-col items-center text-center gap-2">
-          <div class="h-14 w-14 rounded-2xl bg-[var(--dk-primary)] text-[var(--dk-primary-foreground)] flex items-center justify-center">
-            <UIcon name="i-lucide-lock" class="w-7 h-7" />
-          </div>
+          <img
+            src="/logo.png"
+            :alt="$t('application.name')"
+            class="h-16 w-16 rounded-[calc(var(--ui-radius)*1.5)] object-contain"
+          />
           <h1 class="text-2xl font-bold text-[var(--dk-foreground)]">
             {{ configurationStore.configuration.shopName || $t('authentication.lockTitle') }}
           </h1>

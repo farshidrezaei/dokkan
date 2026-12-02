@@ -1,6 +1,10 @@
 use crate::domain::error::ApplicationError;
-use crate::domain::models::{CreateSaleInput, SaleRecord};
-use crate::domain::validation::{validate_required_text, validate_sale_input};
+use crate::domain::models::{
+    CreateSaleInput, CreateSaleReturnInput, PagedResult, SaleRecord, SaleReturnRecord,
+};
+use crate::domain::validation::{
+    validate_required_text, validate_sale_input, validate_sale_return_input,
+};
 use crate::infrastructure::{database::DatabaseHandle, sales_repository};
 
 pub fn create_sale(
@@ -24,6 +28,28 @@ pub fn list_recent_sales(
     limit: Option<usize>,
 ) -> Result<Vec<SaleRecord>, ApplicationError> {
     sales_repository::list_recent_sales(database_handle, None, limit.unwrap_or(50).min(200))
+}
+
+pub fn search_sales(
+    database_handle: &DatabaseHandle,
+    search_query: Option<String>,
+    limit: Option<usize>,
+    offset: Option<usize>,
+) -> Result<PagedResult<SaleRecord>, ApplicationError> {
+    sales_repository::search_sales(
+        database_handle,
+        search_query.as_deref(),
+        limit.unwrap_or(30).min(100),
+        offset.unwrap_or(0),
+    )
+}
+
+pub fn create_sale_return(
+    database_handle: &DatabaseHandle,
+    input: CreateSaleReturnInput,
+) -> Result<SaleReturnRecord, ApplicationError> {
+    validate_sale_return_input(&input)?;
+    sales_repository::create_sale_return(database_handle, &input)
 }
 
 #[cfg(test)]
@@ -84,6 +110,8 @@ mod tests {
                 discount_amount: 10_000,
                 paid_amount: 30_000,
                 payment_method: PaymentMethod::CreditLedger,
+                cash_paid_amount: None,
+                card_paid_amount: None,
                 notes: None,
             },
         )

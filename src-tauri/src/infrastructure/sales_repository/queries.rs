@@ -1,5 +1,5 @@
 use crate::domain::error::ApplicationError;
-use crate::domain::models::{PaymentMethod, SaleItemRecord, SaleRecord, SaleStatus};
+use crate::domain::models::{PagedResult, PaymentMethod, SaleItemRecord, SaleRecord, SaleStatus};
 use crate::infrastructure::database::DatabaseHandle;
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -152,5 +152,58 @@ pub fn list_recent_sales(
             sales.push(build_sale_record(connection, raw)?);
         }
         Ok(sales)
+    })
+}
+
+pub fn search_sales(
+    database_handle: &DatabaseHandle,
+    search_query: Option<&str>,
+    limit: usize,
+    offset: usize,
+) -> Result<PagedResult<SaleRecord>, ApplicationError> {
+    let trimmed = search_query
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(|value| format!("%{value}%"));
+
+    database_handle.with_connection(|connection| {
+        let total_count: i64 = connection.query_row(
+            "SELECT COUNT(*)
+             FROM sales s
+             LEFT JOIN customers c ON c.id = s.customer_id
+             WHERE (?1 IS NULL OR CAST(s.invoice_number AS TEXT) LIKE ?1 OR LOWER(COALESCE(c.full_name, '')) LIKE LOWER(?1))",
+            params![trimmed],
+            |row| row.get(0),
+        )?;
+
+        let mut statement = connection.prepare(
+            "SELECT s.id, s.invoice_number, s.customer_id, c.full_name, s.subtotal_amount,
+                    s.discount_amount, s.total_amount, s.paid_amount, s.payment_method,
+                    s.status, s.notes, s.created_at
+             FROM sales s
+             LEFT JOIN customers c ON c.id = s.customer_id
+             WHERE (?1 IS NULL OR CAST(s.invoice_number AS TEXT) LIKE ?1 OR LOWER(COALESCE(c.full_name, '')) LIKE LOWER(?1))
+             ORDER BY s.created_at DESC
+             LIMIT ?2 OFFSET ?3",
+        )?;
+
+        let rows = statement.query_map(
+            params![trimmed, limit as i64, offset as i64],
+            map_raw_sale_row,
+        )?;
+        let mut raw_records = Vec::new();
+        for row_result in rows {
+            raw_records.push(row_result?);
+        }
+        drop(statement);
+
+        let mut items = Vec::with_capacity(raw_records.len());
+        for raw in raw_records {
+            items.push(build_sale_record(connection, raw)?);
+        }
+        Ok(PagedResult {
+            items,
+            total_count: total_count.max(0) as usize,
+        })
     })
 }

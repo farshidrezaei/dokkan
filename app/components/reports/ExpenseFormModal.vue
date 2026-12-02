@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import type { ExpenseRecord } from '~/types/domain'
 import { expenseSchema } from '~/schemas/reports'
 import { validateWithZodSchema } from '~/utils/zodFormValidation'
 
 const props = defineProps<{
   open: boolean
+  expense?: ExpenseRecord | null
   isSubmitting?: boolean
 }>()
 
@@ -51,7 +53,15 @@ function buildExpensePayload() {
 watch(
   () => props.open,
   (isOpen) => {
-    if (isOpen) {
+    if (!isOpen) return
+    if (props.expense) {
+      formState.category = props.expense.category
+      formState.title = props.expense.title
+      formState.amount = props.expense.amount
+      formState.notes = props.expense.notes ?? ''
+      formState.expenseDate = props.expense.expenseDate
+    } else {
+      formState.category = 'utilities'
       formState.title = ''
       formState.amount = 0
       formState.notes = ''
@@ -77,7 +87,9 @@ function handleSubmit(): void {
         class="w-full min-w-0 p-6 flex flex-col gap-5 bg-[var(--dk-surface)] text-[var(--dk-foreground)] max-h-[88vh] overflow-y-auto overflow-x-hidden"
       >
         <div class="flex items-center justify-between gap-3 border-b border-[var(--dk-border)] pb-3 min-w-0">
-          <h3 class="text-xl font-bold min-w-0">{{ $t('reports.addExpenseButton') }}</h3>
+          <h3 class="text-xl font-bold min-w-0">
+            {{ props.expense ? $t('reports.editExpenseTitle') : $t('reports.addExpenseButton') }}
+          </h3>
           <UButton
             variant="ghost"
             color="neutral"
@@ -110,7 +122,7 @@ function handleSubmit(): void {
           <CommonCurrencyInput v-model="formState.amount" name="amount" :label="$t('reports.expenseForm.amountLabel')" />
 
           <UFormField name="expenseDate" :label="$t('reports.expenseForm.dateLabel')" required>
-            <CommonMaskedJalaliDateInput v-model="formState.expenseDate" />
+            <CommonJalaliDatePicker v-model="formState.expenseDate" />
           </UFormField>
 
           <UFormField name="notes" :label="$t('common.labels.notes')">

@@ -146,6 +146,54 @@ CREATE TABLE IF NOT EXISTS backup_records (
     jalali_week_key TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS stock_movements (
+    id TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL REFERENCES products(id),
+    movement_kind TEXT NOT NULL,
+    quantity_delta REAL NOT NULL,
+    quantity_after REAL NOT NULL,
+    reference_id TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS purchase_invoices (
+    id TEXT PRIMARY KEY,
+    invoice_number INTEGER NOT NULL UNIQUE,
+    supplier_name TEXT NOT NULL,
+    total_amount INTEGER NOT NULL,
+    notes TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS purchase_invoice_items (
+    id TEXT PRIMARY KEY,
+    purchase_invoice_id TEXT NOT NULL REFERENCES purchase_invoices(id),
+    product_id TEXT NOT NULL REFERENCES products(id),
+    product_name_snapshot TEXT NOT NULL,
+    quantity REAL NOT NULL,
+    unit_purchase_price INTEGER NOT NULL,
+    line_total INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sale_returns (
+    id TEXT PRIMARY KEY,
+    sale_id TEXT NOT NULL REFERENCES sales(id),
+    total_refund_amount INTEGER NOT NULL,
+    notes TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sale_return_items (
+    id TEXT PRIMARY KEY,
+    sale_return_id TEXT NOT NULL REFERENCES sale_returns(id),
+    sale_item_id TEXT NOT NULL REFERENCES sale_items(id),
+    product_id TEXT NOT NULL REFERENCES products(id),
+    quantity REAL NOT NULL,
+    unit_selling_price INTEGER NOT NULL,
+    line_total INTEGER NOT NULL
+);
 "#;
 
 pub fn apply_initial_schema_and_migrations(connection: &Connection) -> Result<(), ApplicationError> {
