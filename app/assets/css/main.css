@@ -1,0 +1,146 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+@import "@fontsource-variable/vazirmatn";
+
+:root,
+html.light {
+  --dk-background: #F8FAFC;
+  --dk-surface: #FFFFFF;
+  --dk-surface-elevated: #F1F5F9;
+  --dk-border: #CBD5E1;
+  --dk-foreground: #0F172A;
+  --dk-muted: #475569;
+  --dk-primary: #0F766E;
+  --dk-primary-foreground: #FFFFFF;
+  --dk-accent: #1D4ED8;
+  --dk-success: #047857;
+  --dk-warning: #B45309;
+  --dk-danger: #B91C1C;
+  --dk-danger-foreground: #FFFFFF;
+  --dk-info: #0369A1;
+}
+
+html.dark {
+  --dk-background: #0B1120;
+  --dk-surface: #111827;
+  --dk-surface-elevated: #1E293B;
+  --dk-border: #334155;
+  --dk-foreground: #F8FAFC;
+  --dk-muted: #94A3B8;
+  --dk-primary: #14B8A6;
+  --dk-primary-foreground: #042F2E;
+  --dk-accent: #60A5FA;
+  --dk-success: #34D399;
+  --dk-warning: #FBBF24;
+  --dk-danger: #F87171;
+  --dk-danger-foreground: #450A0A;
+  --dk-info: #38BDF8;
+}
+
+:root,
+html.light,
+html.dark {
+  --ui-primary: var(--dk-primary);
+  --ui-secondary: var(--dk-accent);
+  --ui-success: var(--dk-success);
+  --ui-info: var(--dk-info);
+  --ui-warning: var(--dk-warning);
+  --ui-error: var(--dk-danger);
+  --ui-bg: var(--dk-surface);
+  --ui-bg-muted: var(--dk-surface-elevated);
+  --ui-bg-elevated: var(--dk-surface-elevated);
+  --ui-bg-inverted: var(--dk-foreground);
+  --ui-border: var(--dk-border);
+  --ui-border-muted: var(--dk-border);
+  --ui-border-accented: var(--dk-border);
+  --ui-text: var(--dk-foreground);
+  --ui-text-highlighted: var(--dk-foreground);
+  --ui-text-muted: var(--dk-muted);
+  --ui-text-dimmed: var(--dk-muted);
+  --ui-text-inverted: var(--dk-primary-foreground);
+}
+
+@theme {
+  --font-sans: "Vazirmatn Variable", "Vazirmatn", system-ui, sans-serif;
+  --color-dk-background: var(--dk-background);
+  --color-dk-surface: var(--dk-surface);
+  --color-dk-surface-elevated: var(--dk-surface-elevated);
+  --color-dk-border: var(--dk-border);
+  --color-dk-foreground: var(--dk-foreground);
+  --color-dk-muted: var(--dk-muted);
+  --color-dk-primary: var(--dk-primary);
+  --color-dk-accent: var(--dk-accent);
+  --color-dk-success: var(--dk-success);
+  --color-dk-warning: var(--dk-warning);
+  --color-dk-danger: var(--dk-danger);
+  --color-dk-info: var(--dk-info);
+}
+
+html {
+  direction: rtl;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  background-color: var(--dk-background);
+  color: var(--dk-foreground);
+  scroll-padding-top: 3.5rem;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--dk-background);
+  color: var(--dk-foreground);
+  line-height: 1.65;
+}
+
+button,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+.dk-tabular-numbers {
+  font-variant-numeric: tabular-nums;
+}
+
+.dk-print-only {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@page {
+  margin: 8mm;
+}
+
+@media print {
+  .dk-no-print,
+  body > *:not(.dk-print-only) {
+    display: none !important;
+  }
+
+  .dk-print-only,
+  body > .dk-print-only {
+    display: block !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .dk-print-only * {
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  body {
+    min-height: auto !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+}

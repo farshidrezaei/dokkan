@@ -1,0 +1,9 @@
+node_modules/
+.nuxt/
+.output/
+dist/
+src-tauri/target/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store

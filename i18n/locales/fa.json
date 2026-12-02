@@ -1,0 +1,496 @@
+{
+  "application": {
+    "name": "دکان",
+    "subtitle": "مدیریت هوشمند مغازه، انبار و تعمیرات",
+    "versionLabel": "نسخه {version}",
+    "offlineBadge": "آفلاین و آماده کار",
+    "themes": {
+      "light": "روشن (پیشنهادی مغازه)",
+      "dark": "تاریک",
+      "custom": "سفارشی"
+    }
+  },
+  "window": {
+    "minimize": "کوچک کردن پنجره",
+    "maximize": "بزرگ کردن پنجره",
+    "restore": "بازگردانی اندازه پنجره",
+    "close": "بستن برنامه"
+  },
+  "navigation": {
+    "dashboard": "پیشخوان",
+    "sales": "فروش سریع",
+    "repairs": "تعمیرات",
+    "inventory": "انبار و قیمت‌ها",
+    "customers": "مشتریان",
+    "reports": "گزارش دخل و خرج",
+    "backup": "پشتیبان‌گیری",
+    "settings": "تنظیمات",
+    "toggleSidebar": "باز و بسته کردن منو",
+    "skipToMain": "پرش به محتوای اصلی"
+  },
+  "common": {
+    "actions": {
+      "save": "ذخیره",
+      "cancel": "انصراف",
+      "close": "بستن",
+      "confirm": "تایید",
+      "delete": "حذف",
+      "archive": "بایگانی",
+      "restoreArchive": "بازگردانی از بایگانی",
+      "edit": "ویرایش",
+      "add": "افزودن",
+      "search": "جستجو",
+      "print": "چاپ",
+      "undo": "واگرد",
+      "lock": "قفل برنامه",
+      "retry": "تلاش دوباره",
+      "back": "بازگشت",
+      "export": "خروجی فایل",
+      "restore": "بازگردانی",
+      "browse": "انتخاب پوشه",
+      "copy": "کپی",
+      "clear": "پاک کردن",
+      "details": "جزئیات",
+      "viewAll": "مشاهده همه"
+    },
+    "currency": {
+      "toman": "تومان",
+      "rial": "ریال",
+      "inWordsPrefix": "معادل به حروف:"
+    },
+    "confirmations": {
+      "holdPrompt": "برای تایید دکمه را نگه دارید",
+      "holdingProgress": "در حال تایید...",
+      "typeKeywordHint": "برای تایید عبارت زیر را دقیقاً تایپ کنید:",
+      "irreversibleWarning": "این عملیات حساس است و داده‌های فعلی را تغییر می‌دهد."
+    },
+    "empty": {
+      "noResults": "موردی یافت نشد"
+    },
+    "placeholders": {
+      "jalaliDate": "۱۴۰۵/۰۹/۱۱"
+    },
+    "labels": {
+      "all": "همه",
+      "active": "فعال",
+      "archived": "بایگانی‌شده",
+      "date": "تاریخ",
+      "notes": "توضیحات",
+      "phone": "شماره تماس",
+      "status": "وضعیت",
+      "amount": "مبلغ",
+      "count": "تعداد"
+    },
+    "notifications": {
+      "saved": "تغییرات با موفقیت ذخیره شد.",
+      "copied": "در حافظه کپی شد."
+    }
+  },
+  "dashboard": {
+    "title": "پیشخوان مغازه",
+    "description": "دسترسی سریع به کارهای روزانه مغازه و وضعیت موجودی",
+    "quickActionsTitle": "عملیات سریع",
+    "quickActions": {
+      "newSaleTitle": "ثبت فروش جدید",
+      "newSaleDescription": "صدور فاکتور سریع با اسکن بارکد یا انتخاب کالا",
+      "newRepairTitle": "پذیرش تعمیر",
+      "newRepairDescription": "ثبت دستگاه مشتری و صدور قبض تعمیر",
+      "inventoryTitle": "انبار و بروزرسانی قیمت",
+      "inventoryDescription": "بررسی موجودی و تغییر درصدی قیمت‌ها با تورم",
+      "reportsTitle": "گزارش دخل و خرج",
+      "reportsDescription": "نمای روزانه، هفتگی و ماهانه درآمد و هزینه"
+    },
+    "summary": {
+      "todaySales": "فروش امروز",
+      "todayExpenses": "هزینه امروز",
+      "readyRepairs": "آماده تحویل",
+      "stalePrices": "نیازمند بروزرسانی قیمت",
+      "lowStock": "کمبود موجودی"
+    },
+    "backupBanner": {
+      "title": "وضعیت پشتیبان‌گیری هفتگی",
+      "healthy": "پشتیبان هفتگی شما ایمن و به‌روز است.",
+      "needsAttention": "هنوز پشتیبان این هفته ثبت نشده یا مسیر پشتیبان تنظیم نشده است."
+    }
+  },
+  "authentication": {
+    "lockTitle": "ورود به دکان",
+    "lockSubtitle": "پین‌کد مغازه را وارد کنید یا با شماره‌گیر لمسی بزنید",
+    "pinLabel": "پین‌کد ورود",
+    "pinPlaceholder": "پین‌کد ۴ تا ۸ رقمی",
+    "unlockButton": "باز کردن قفل",
+    "backspacePin": "حذف آخرین رقم",
+    "setupTitle": "راه‌اندازی اولیه دکان",
+    "setupSubtitle": "اطلاعات پایه مغازه، واحد پول و پین‌کد امنیتی را یک‌بار تنظیم کنید",
+    "shopNameLabel": "نام مغازه",
+    "shopNamePlaceholder": "مثلاً: کالای برق و تعمیرات حسینی",
+    "phoneLabel": "شماره تماس مغازه",
+    "phonePlaceholder": "مثلاً: ۰۹۱۲۳۴۵۶۷۸۹",
+    "addressLabel": "آدرس مغازه (اختیاری - برای چاپ روی قبض)",
+    "addressPlaceholder": "خیابان، کوچه، پلاک",
+    "ownerPinLabel": "پین‌کد مالک",
+    "confirmPinLabel": "تکرار پین‌کد",
+    "currencyLabel": "واحد پول پیش‌فرض",
+    "enableRepairsLabel": "فعال‌سازی بخش تعمیرات و قبض تعمیر",
+    "backupPathLabel": "پوشه پشتیبان‌گیری خودکار (پیشنهاد: درایو دوم یا فلش)",
+    "backupPathPlaceholder": "در صورت خالی بودن در پوشه برنامه ذخیره می‌شود",
+    "completeSetupButton": "ذخیره و شروع کار با دکان",
+    "setupSuccess": "دکان با موفقیت راه‌اندازی شد."
+  },
+  "inventory": {
+    "title": "مدیریت انبار و قیمت‌ها",
+    "tabs": {
+      "products": "کالاها",
+      "categories": "دسته‌بندی‌ها"
+    },
+    "categoriesTab": {
+      "title": "مدیریت دسته‌بندی کالاها",
+      "description": "برای نظم‌دهی انبار و فیلتر سریع‌تر کالاها، دسته‌بندی‌های مغازه را اینجا تعریف کنید.",
+      "nameLabel": "نام دسته‌بندی جدید",
+      "emptyTitle": "هنوز دسته‌بندی ثبت نشده است",
+      "emptyDescription": "دسته‌بندی‌هایی مثل کلید و پریز، سیم و کابل یا لامپ اضافه کنید.",
+      "productCountColumn": "تعداد کالا",
+      "itemsUnit": "کالا",
+      "viewProducts": "مشاهده کالاها",
+      "renameAction": "تغییر نام",
+      "renameTitle": "ویرایش نام دسته‌بندی",
+      "deleteAction": "حذف دسته",
+      "deleteConfirmTitle": "حذف دسته‌بندی",
+      "deleteConfirmDescription": "این دسته‌بندی حذف می‌شود و کالاهای آن بدون دسته‌بندی باقی می‌مانند (هیچ کالایی حذف نمی‌شود)."
+    },
+    "searchPlaceholder": "جستجو بر اساس نام کالا، کد یا بارکد...",
+    "emptyTitle": "هنوز کالایی ثبت نشده است",
+    "emptyDescription": "اولین کالای مغازه را اضافه کنید تا در فروش و تعمیرات استفاده شود.",
+    "addProduct": "افزودن کالا",
+    "editProduct": "ویرایش کالا",
+    "addCategory": "دسته جدید",
+    "categoryNamePlaceholder": "نام دسته‌بندی جدید (مثلاً: کلید و پریز)",
+    "bulkPriceUpdate": "بروزرسانی دسته‌ای قیمت (ضد تورم)",
+    "stalePriceBadge": "قیمت قدیمی",
+    "lowStockBadge": "کسری موجودی",
+    "showStaleOnly": "فقط قیمت‌های قدیمی",
+    "showLowStockOnly": "فقط کمبود موجودی",
+    "showArchived": "نمایش بایگانی‌شده‌ها",
+    "table": {
+      "product": "نام کالا",
+      "category": "دسته‌بندی",
+      "purchasePrice": "قیمت خرید",
+      "sellingPrice": "قیمت فروش",
+      "stock": "موجودی",
+      "actions": "عملیات"
+    },
+    "form": {
+      "nameLabel": "نام کالا",
+      "namePlaceholder": "مثلاً: سیم افشان ۲×۱.۵ خراسان",
+      "categoryLabel": "دسته‌بندی",
+      "noCategory": "بدون دسته‌بندی",
+      "unitLabel": "واحد شمارش",
+      "unitPlaceholder": "عدد، متر، بسته، حلقه...",
+      "skuLabel": "کد کالا (اختیاری)",
+      "barcodeLabel": "بارکد (با اسکنر یا دستی)",
+      "purchasePriceLabel": "قیمت خرید",
+      "sellingPriceLabel": "قیمت فروش",
+      "stockQuantityLabel": "موجودی فعلی",
+      "minimumAlertLabel": "حداقل هشدار موجودی",
+      "attributesTitle": "مشخصات اختیاری (ولتاژ، برند، رنگ...)",
+      "attributeKeyPlaceholder": "عنوان ویژگی (مثلاً: ولتاژ)",
+      "attributeValuePlaceholder": "مقدار (مثلاً: ۲۲۰ ولت)",
+      "addAttribute": "افزودن ویژگی",
+      "removeAttributeLabel": "حذف ویژگی"
+    },
+    "bulkModal": {
+      "title": "بروزرسانی دسته‌ای قیمت (ضد تورم)",
+      "description": "قیمت فروش کالاها را بر اساس درصد تورم تغییر دهید و رند کنید.",
+      "categoryScopeLabel": "محدوده کالاها",
+      "percentageLabel": "درصد تغییر قیمت (مثبت افزایش، منفی کاهش)",
+      "percentagePreset": "+{value}٪",
+      "roundingLabel": "نحوه رند کردن قیمت",
+      "onlyStaleLabel": "فقط کالاهایی که قیمتشان قدیمی است تغییر کنند",
+      "previewButton": "پیش‌نمایش قیمت‌های جدید",
+      "applyKeyword": "تایید",
+      "confirmTitle": "اعمال تغییر قیمت گروهی",
+      "confirmDescription": "این تغییر روی قیمت فروش کالاهای انتخابی اعمال و در تاریخچه ثبت می‌شود.",
+      "updatedToast": "قیمت کالاها با موفقیت بروزرسانی شد.",
+      "roundingOptions": {
+        "none": "بدون رند کردن",
+        "nearest1000": "رند به نزدیک‌ترین ۱٬۰۰۰",
+        "nearest5000": "رند به نزدیک‌ترین ۵٬۰۰۰",
+        "nearest10000": "رند به نزدیک‌ترین ۱۰٬۰۰۰"
+      },
+      "beforePrice": "قیمت فعلی",
+      "afterPrice": "قیمت جدید"
+    },
+    "archiveSuccess": "کالا بایگانی شد.",
+    "restoreSuccess": "کالا به انبار بازگردانده شد.",
+    "priceHistoryTitle": "تاریخچه تغییرات قیمت"
+  },
+  "sales": {
+    "title": "فروش سریع و صدور فاکتور",
+    "barcodeHint": "آماده دریافت بارکد با اسکنر دستی",
+    "searchProductPlaceholder": "اسکن بارکد یا جستجوی نام کالا...",
+    "emptyCartTitle": "سبد فروش خالی است",
+    "emptyCartDescription": "بارکد کالا را اسکن کنید یا از لیست کالاها انتخاب نمایید.",
+    "cartTitle": "سبد فاکتور فعلی",
+    "recentInvoicesTitle": "فاکتورهای اخیر",
+    "invoicePrefix": "فاکتور شماره",
+    "customerLabel": "مشتری (برای نسیه یا پیگیری الزامی است)",
+    "walkInCustomer": "مشتری حضوری (نقدی)",
+    "walkInQuickSaleLabel": "فروش سریع بدون مشتری (حضوری)",
+    "selectCustomerPlaceholder": "جستجو و انتخاب مشتری (نام یا موبایل)...",
+    "discountLabel": "تخفیف",
+    "paidAmountLabel": "مبلغ پرداخت‌شده",
+    "subtotalLabel": "جمع کل اقلام",
+    "payableLabel": "مبلغ قابل پرداخت",
+    "remainingCreditLabel": "باقیمانده (نسیه)",
+    "changeDueLabel": "مبلغ برگشتی به مشتری",
+    "unitPriceLabel": "فی واحد",
+    "paymentMethodLabel": "روش پرداخت",
+    "paymentMethods": {
+      "cash": "نقدی",
+      "cardTransfer": "کارت‌خوان / کارت به کارت",
+      "creditLedger": "نسیه / ثبت در حساب مشتری"
+    },
+    "checkoutButton": "ثبت نهایی فاکتور",
+    "checkoutAndPrintButton": "ثبت و چاپ فاکتور",
+    "voidInvoiceButton": "ابطال فاکتور",
+    "voidConfirmTitle": "ابطال فاکتور فروش",
+    "voidConfirmDescription": "با ابطال فاکتور، موجودی کالاها به انبار برمی‌گردد و مانده حساب مشتری اصلاح می‌شود.",
+    "saleCompleted": "فاکتور فروش با موفقیت ثبت شد.",
+    "saleVoided": "فاکتور ابطال و موجودی کالاها بازگردانده شد.",
+    "barcodeNotFound": "کالایی با این بارکد پیدا نشد.",
+    "outOfStockBadge": "ناموجود",
+    "statusCompleted": "تکمیل‌شده",
+    "statusVoided": "باطل‌شده",
+    "removeLineLabel": "حذف کالا از سبد"
+  },
+  "repairs": {
+    "title": "مدیریت تعمیرات و قبض‌ها",
+    "newTicketButton": "ثبت قبض تعمیر جدید",
+    "emptyTitle": "قبض تعمیری ثبت نشده است",
+    "emptyDescription": "دستگاه‌های تحویلی مشتریان را اینجا ثبت کنید تا زمان اتمام کار به آن‌ها اطلاع دهید.",
+    "ticketPrefix": "قبض تعمیر شماره",
+    "searchPlaceholder": "جستجو بر اساس نام دستگاه، مشتری، شماره تماس یا کد قبض...",
+    "statuses": {
+      "received": "تحویل گرفته شد",
+      "diagnosing": "در حال بررسی",
+      "inRepair": "در حال تعمیر",
+      "readyForPickup": "آماده تحویل (تماس بگیر)",
+      "delivered": "تحویل و تسویه شد",
+      "cancelled": "لغو شد"
+    },
+    "form": {
+      "customerLabel": "انتخاب مشتری",
+      "customerPlaceholder": "جستجو و انتخاب مشتری با نام یا موبایل...",
+      "deviceNameLabel": "نام و مدل دستگاه",
+      "deviceNamePlaceholder": "مثلاً: دریل چکشی ماکیتا",
+      "deviceSerialLabel": "شماره سریال یا مشخصه ظاهری (اختیاری)",
+      "reportedIssueLabel": "شرح ایراد دستگاه",
+      "reportedIssuePlaceholder": "توضیح مشتری درباره خرابی دستگاه...",
+      "technicianNotesLabel": "یادداشت تعمیرکار",
+      "estimatedCostLabel": "هزینه برآورد اولیه",
+      "laborFeeLabel": "اجرت تعمیر",
+      "depositPaidLabel": "بیعانه دریافت‌شده"
+    },
+    "details": {
+      "partsTitle": "قطعات مصرفی از انبار",
+      "addPartLabel": "افزودن قطعه از انبار",
+      "removePartLabel": "حذف قطعه مصرفی",
+      "partsTotalLabel": "جمع قطعات",
+      "finalPayableLabel": "مانده تسویه نهایی",
+      "notifyCustomerTitle": "اطلاع‌رسانی به مشتری",
+      "copyPhoneButton": "کپی شماره تماس",
+      "copySmsButton": "کپی متن آماده پیامک",
+      "printSlipButton": "چاپ قبض تعمیر",
+      "readyMessageTemplate": "سلام {customerName} عزیز، دستگاه «{deviceName}» (قبض شماره {ticketNumber}) در {shopName} آماده تحویل است. مبلغ کل: {totalAmount}.",
+      "cancelConfirmTitle": "لغو قبض تعمیر",
+      "cancelConfirmDescription": "آیا مطمئن هستید که وضعیت این قبض به «لغو شد» تغییر کند؟ قطعات مصرفی به انبار بازگردانده می‌شوند.",
+      "editTicketButton": "ویرایش اطلاعات و اجرت",
+      "deliverAndSettleButton": "تسویه نهایی و تحویل دستگاه",
+      "settlementTitle": "تسویه نهایی و تحویل به مشتری",
+      "settlementPaidLabel": "مبلغ دریافتی هنگام تحویل",
+      "settledPaidSoFarLabel": "مبلغ تسویه‌شده هنگام تحویل",
+      "remainingDebtAfterSettlementLabel": "مانده نسیه به حساب مشتری",
+      "saveSettlementButton": "ثبت تحویل و تسویه",
+      "closedNotice": "این قبض بسته شده و امکان تغییر وضعیت یا قطعات آن وجود ندارد."
+    }
+  },
+  "customers": {
+    "title": "مشتریان و دفتر حساب",
+    "addCustomer": "افزودن مشتری جدید",
+    "editCustomer": "ویرایش اطلاعات مشتری",
+    "searchPlaceholder": "جستجو با نام یا شماره موبایل...",
+    "debtorsOnlyLabel": "فقط بدهکاران",
+    "totalReceivablesLabel": "مجموع مطالبات از مشتریان:",
+    "printStatementButton": "چاپ صورت‌حساب",
+    "emptyTitle": "مشتری ثبت نشده است",
+    "emptyDescription": "شماره تماس و اطلاعات مشتریان را برای پیگیری تعمیرات و حساب نسیه ذخیره کنید.",
+    "form": {
+      "fullNameLabel": "نام و نام خانوادگی",
+      "fullNamePlaceholder": "مثلاً: محمدرضا کریمی",
+      "phoneLabel": "شماره موبایل",
+      "phonePlaceholder": "۰۹۱۲۳۴۵۶۷۸۹",
+      "secondaryPhoneLabel": "شماره تماس دوم (اختیاری)",
+      "notesLabel": "یادداشت درباره مشتری"
+    },
+    "ledger": {
+      "balanceLabel": "وضعیت حساب",
+      "debtorLabel": "بدهکار به مغازه",
+      "creditorLabel": "بستانکار (پیش‌پرداخت)",
+      "settledLabel": "تسویه کامل",
+      "recordPayment": "ثبت دریافت وجه (تسویه بدهی)",
+      "recordCharge": "ثبت بدهی دستی",
+      "historyTitle": "سوابق مشتری",
+      "ledgerEntriesTitle": "گردش حساب",
+      "salesHistoryTitle": "فاکتورهای خرید",
+      "repairsHistoryTitle": "قبض‌های تعمیر",
+      "paymentEntry": "دریافت وجه",
+      "chargeEntry": "افزایش بدهی",
+      "saleCreditEntry": "مانده فاکتور نسیه",
+      "repairCreditEntry": "مانده قبض تعمیر (نسیه)",
+      "saleVoidReversalEntry": "برگشت بدهی از ابطال فاکتور"
+    },
+    "archiveSuccess": "مشتری بایگانی شد."
+  },
+  "reports": {
+    "title": "گزارش دخل و خرج",
+    "periods": {
+      "daily": "روزانه",
+      "weekly": "هفتگی",
+      "monthly": "ماهانه"
+    },
+    "metrics": {
+      "salesIncome": "درآمد فروش کالا",
+      "repairIncome": "درآمد تعمیرات",
+      "totalExpenses": "جمع هزینه‌ها",
+      "estimatedProfit": "سود ناخالص تخمینی",
+      "netCashflow": "تراز خالص دخل و خرج"
+    },
+    "chartTitle": "نمودار مقایسه درآمد و هزینه",
+    "chartEmpty": "هنوز تراکنشی در این بازه ثبت نشده است.",
+    "chartHoverHint": "برای مشاهده جزئیات درآمد و هزینه، نشانگر یا فوکوس را روی هر ستون قرار دهید.",
+    "expensesTitle": "ثبت و مدیریت هزینه‌های مغازه",
+    "addExpenseButton": "ثبت هزینه جدید",
+    "expenseForm": {
+      "categoryLabel": "دسته هزینه",
+      "titleLabel": "عنوان هزینه",
+      "titlePlaceholder": "مثلاً: قبض برق مغازه",
+      "amountLabel": "مبلغ هزینه",
+      "dateLabel": "تاریخ هزینه",
+      "categories": {
+        "rent": "اجاره مغازه",
+        "utilities": "آب، برق و گاز",
+        "restock": "خرید جنس / باربری",
+        "tools": "ابزار و ملزومات",
+        "other": "سایر هزینه‌ها"
+      }
+    }
+  },
+  "backup": {
+    "title": "پشتیبان‌گیری چرخشی و بازگردانی",
+    "weeklyRotationHint": "هر هفته یک نسخه پشتیبان خودکار ذخیره شده و نسخه‌های قدیمی‌تر به‌صورت چرخشی پاک می‌شوند.",
+    "createNow": "تهیه پشتیبان فوری",
+    "exportToUsb": "خروجی روی فلش / مسیر دلخواه",
+    "restoreFromFile": "بازگردانی از فایل پشتیبان",
+    "restoreWarning": "پیش از بازگردانی، یک نسخه اضطراری از اطلاعات فعلی ذخیره می‌شود.",
+    "restoreConfirmTitle": "بازگردانی پایگاه داده از پشتیبان",
+    "restoreConfirmDescription": "اطلاعات فعلی با نسخه انتخابی جایگزین می‌شود (نسخه اضطراری وضع فعلی قبل از جایگزینی ذخیره می‌گردد).",
+    "createdSuccess": "نسخه پشتیبان با موفقیت تهیه شد.",
+    "restoredSuccess": "بازگردانی با موفقیت انجام شد. اطلاعات بروزرسانی شدند.",
+    "emptyTitle": "هنوز پشتیبانی ثبت نشده است",
+    "emptyDescription": "با زدن دکمه «تهیه پشتیبان فوری» اولین کپی امن از کل اطلاعات مغازه را ذخیره کنید.",
+    "table": {
+      "fileName": "نام فایل",
+      "weekKey": "هفته شمسی",
+      "kind": "نوع",
+      "size": "حجم",
+      "createdAt": "زمان ثبت"
+    },
+    "kinds": {
+      "weekly_auto": "هفتگی خودکار",
+      "manual": "دستی"
+    }
+  },
+  "settings": {
+    "title": "تنظیمات مغازه و ظاهر",
+    "tabs": {
+      "appearance": "ظاهر و تم",
+      "profile": "مشخصات مغازه و چاپ",
+      "security": "امنیت و پین‌کد"
+    },
+    "themeContrastNote": "در حالت رنگ سفارشی، از خوانا بودن متن روی پس‌زمینه و کارت‌ها اطمینان حاصل کنید.",
+    "appearanceTitle": "ظاهر و رنگ‌بندی",
+    "customThemeTitle": "سفارشی‌سازی رنگ‌های دکان (--dk-*)",
+    "shopProfileTitle": "مشخصات مغازه و چاپ",
+    "securityTitle": "تغییر پین‌کد ورود",
+    "printProfileLabel": "سایز کاغذ چاپ پیش‌فرض",
+    "staleDaysLabel": "هشدار کهنگی قیمت پس از (روز)",
+    "retentionWeeksLabel": "تعداد هفته‌های نگهداری پشتیبان چرخشی",
+    "autoLockMinutesLabel": "قفل خودکار هنگام عدم فعالیت (دقیقه، ۰ = غیرفعال)",
+    "currentPinLabel": "پین‌کد فعلی",
+    "newPinLabel": "پین‌کد جدید",
+    "confirmNewPinLabel": "تکرار پین‌کد جدید",
+    "changePinButton": "تغییر پین‌کد",
+    "pinChangedSuccess": "پین‌کد ورود با موفقیت تغییر یافت.",
+    "themeTokens": {
+      "primary": "رنگ اصلی",
+      "accent": "رنگ تاکیدی",
+      "background": "پس‌زمینه صفحه",
+      "surface": "پس‌زمینه کارت‌ها",
+      "foreground": "رنگ متن اصلی"
+    },
+    "printProfiles": {
+      "thermal80mm": "فیش‌پرینتر حرارتی ۸۰ میلی‌متری",
+      "a5": "کاغذ A5",
+      "a4": "کاغذ A4"
+    }
+  },
+  "print": {
+    "previewTitle": "پیش‌نمایش چاپ",
+    "confirmPrintButton": "چاپ سند",
+    "invoiceTitle": "فاکتور فروش",
+    "repairSlipTitle": "قبض تعمیر",
+    "customerStatementTitle": "صورت‌حساب مشتری",
+    "customerLabel": "مشتری:",
+    "dateLabel": "تاریخ:",
+    "numberLabel": "شماره:",
+    "serialLabel": "سریال / مشخصه:",
+    "itemHeader": "شرح کالا",
+    "quantityHeader": "تعداد",
+    "unitPriceHeader": "فی",
+    "totalHeader": "جمع",
+    "paidAmountLabel": "مبلغ پرداخت‌شده",
+    "remainingCreditLabel": "مانده حساب (نسیه)",
+    "customerSignatureLabel": "امضاء و تایید تحویل‌گیرنده",
+    "statementBalanceLabel": "مانده حساب فعلی",
+    "statementTransactionsTitle": "گردش حساب اخیر",
+    "thankYouNote": "با تشکر از خرید و اعتماد شما"
+  },
+  "validation": {
+    "required": "تکمیل این بخش الزامی است.",
+    "invalidPin": "پین‌کد باید بین ۴ تا ۸ رقم انگلیسی یا فارسی باشد.",
+    "pinMismatch": "تکرار پین‌کد مطابقت ندارد.",
+    "invalidPhone": "شماره تماس معتبر وارد کنید.",
+    "nonNegativeNumber": "مقدار نمی‌تواند منفی باشد.",
+    "positiveQuantity": "تعداد باید بیشتر از صفر باشد.",
+    "invalidPercentage": "درصد تغییر قیمت باید بین ۹۰- تا ۵۰۰+ باشد.",
+    "invalidPath": "مسیر انتخاب‌شده معتبر نیست.",
+    "emptyCart": "حداقل یک کالا به سبد فروش اضافه کنید.",
+    "discountExceedsTotal": "تخفیف نمی‌تواند از جمع کل فاکتور بیشتر باشد.",
+    "customerRequiredForCredit": "برای فروش نسیه یا پرداخت ناقص، انتخاب مشتری الزامی است."
+  },
+  "errors": {
+    "unexpected": "خطای غیرمنتظره رخ داد. لطفاً دوباره تلاش کنید.",
+    "databaseFailure": "خطا در دسترسی به پایگاه داده محلی.",
+    "validationFailure": "اطلاعات واردشده معتبر نیست.",
+    "authenticationFailed": "پین‌کد واردشده نادرست است.",
+    "tooManyPinAttempts": "تعداد تلاش‌های ناموفق بیش از حد است. لطفاً پس از ثانیه‌های اعلام‌شده دوباره تلاش کنید.",
+    "backupFailed": "عملیات پشتیبان‌گیری یا بازگردانی ناموفق بود.",
+    "notFound": "مورد درخواستی در پایگاه داده یافت نشد.",
+    "duplicateBarcode": "این بارکد قبلاً برای کالای دیگری ثبت شده است.",
+    "duplicateCategory": "این دسته‌بندی قبلاً ثبت شده است.",
+    "insufficientStock": "موجودی انبار برای این تعداد کافی نیست.",
+    "saleAlreadyVoided": "این فاکتور قبلاً ابطال شده است.",
+    "repairTicketClosed": "این قبض تعمیر قبلاً تحویل یا لغو شده و قابل تغییر نیست.",
+    "desktopRuntimeRequired": "این بخش فقط در نسخه دسکتاپ دکان فعال است."
+  }
+}
