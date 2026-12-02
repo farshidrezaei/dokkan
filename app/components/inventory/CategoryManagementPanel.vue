@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import { ConfirmationTier, type CategoryRecord, type ProductRecord } from '~/types/domain'
-import { categorySchema, renameCategorySchema } from '~/schemas/inventory'
+import { categorySchema } from '~/schemas/inventory'
 import { validateWithZodSchema } from '~/utils/zodFormValidation'
 import { formatPersianDigits } from '~/utils/persianNumbers'
 
@@ -22,24 +22,17 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const formRef = ref<{ clear?: () => void } | null>(null)
-const categoryFormState = reactive({
-  name: ''
-})
+const categoryFormState = reactive({ name: '' })
 
 const isRenameModalOpen = ref(false)
-const renameFormState = reactive({
-  categoryId: '',
-  name: ''
-})
+const renameTarget = reactive({ categoryId: '', name: '' })
 const categoryIdPendingDelete = ref<string | null>(null)
 const isDeleteConfirmOpen = ref(false)
 
 const productCountByCategoryId = computed(() => {
   const counts = new Map<string, number>()
   for (const product of props.products) {
-    if (!product.categoryId) {
-      continue
-    }
+    if (!product.categoryId) continue
     counts.set(product.categoryId, (counts.get(product.categoryId) ?? 0) + 1)
   }
   return counts
@@ -59,34 +52,18 @@ const categoryColumns = computed<TableColumn<CategoryRecord>[]>(() => [
   }
 ])
 
-function getCategoryProductCount(categoryId: string): number {
-  return productCountByCategoryId.value.get(categoryId) ?? 0
-}
-
 function handleSubmit(): void {
   const parsed = categorySchema.safeParse(categoryFormState)
-  if (!parsed.success) {
-    return
-  }
-
+  if (!parsed.success) return
   emit('create-category', parsed.data.name)
   categoryFormState.name = ''
   formRef.value?.clear?.()
 }
 
 function openRenameModal(category: CategoryRecord): void {
-  renameFormState.categoryId = category.id
-  renameFormState.name = category.name
+  renameTarget.categoryId = category.id
+  renameTarget.name = category.name
   isRenameModalOpen.value = true
-}
-
-function handleRenameSubmit(): void {
-  const parsed = renameCategorySchema.safeParse(renameFormState)
-  if (!parsed.success) {
-    return
-  }
-  emit('rename-category', parsed.data)
-  isRenameModalOpen.value = false
 }
 
 function requestDeleteCategory(category: CategoryRecord): void {
@@ -95,9 +72,7 @@ function requestDeleteCategory(category: CategoryRecord): void {
 }
 
 function handleConfirmedDelete(): void {
-  if (!categoryIdPendingDelete.value) {
-    return
-  }
+  if (!categoryIdPendingDelete.value) return
   emit('delete-category', categoryIdPendingDelete.value)
   categoryIdPendingDelete.value = null
   isDeleteConfirmOpen.value = false
@@ -121,12 +96,7 @@ function handleConfirmedDelete(): void {
           class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end"
           @submit="handleSubmit"
         >
-          <UFormField
-            name="name"
-            :label="$t('inventory.categoriesTab.nameLabel')"
-            class="flex-1 min-w-0"
-            required
-          >
+          <UFormField name="name" :label="$t('inventory.categoriesTab.nameLabel')" class="flex-1 min-w-0" required>
             <UInput
               v-model="categoryFormState.name"
               size="xl"
@@ -135,14 +105,7 @@ function handleConfirmedDelete(): void {
             />
           </UFormField>
 
-          <UButton
-            type="submit"
-            color="primary"
-            size="xl"
-            icon="i-lucide-folder-plus"
-            :loading="props.isCreating"
-            class="shrink-0"
-          >
+          <UButton type="submit" color="primary" size="xl" icon="i-lucide-folder-plus" :loading="props.isCreating" class="shrink-0">
             {{ $t('inventory.addCategory') }}
           </UButton>
         </UForm>
@@ -170,20 +133,14 @@ function handleConfirmedDelete(): void {
 
         <template #productCount-cell="{ row }">
           <UBadge color="neutral" variant="subtle" size="md">
-            {{ formatPersianDigits(getCategoryProductCount(row.original.id)) }}
+            {{ formatPersianDigits(productCountByCategoryId.get(row.original.id) ?? 0) }}
             {{ $t('inventory.categoriesTab.itemsUnit') }}
           </UBadge>
         </template>
 
         <template #actions-cell="{ row }">
           <div class="flex flex-wrap items-center justify-end gap-2">
-            <UButton
-              variant="outline"
-              color="neutral"
-              size="md"
-              icon="i-lucide-package"
-              @click="emit('select-category', row.original.id)"
-            >
+            <UButton variant="outline" color="neutral" size="md" icon="i-lucide-package" @click="emit('select-category', row.original.id)">
               {{ $t('inventory.categoriesTab.viewProducts') }}
             </UButton>
             <UButton
@@ -210,40 +167,12 @@ function handleConfirmedDelete(): void {
       </UTable>
     </UCard>
 
-    <UModal v-model:open="isRenameModalOpen" class="max-w-md">
-      <template #content>
-        <div class="w-full min-w-0 p-6 flex flex-col gap-4 bg-[var(--dk-surface)] text-[var(--dk-foreground)] overflow-x-hidden">
-          <div class="flex items-center justify-between gap-3 border-b border-[var(--dk-border)] pb-3">
-            <h3 class="text-lg font-bold">{{ $t('inventory.categoriesTab.renameTitle') }}</h3>
-            <UButton
-              variant="ghost"
-              color="neutral"
-              icon="i-lucide-x"
-              :aria-label="$t('common.actions.close')"
-              @click="isRenameModalOpen = false"
-            />
-          </div>
-          <UForm
-            :state="renameFormState"
-            :validate="(state) => validateWithZodSchema(renameCategorySchema, state, t)"
-            class="flex flex-col gap-4"
-            @submit="handleRenameSubmit"
-          >
-            <UFormField name="name" :label="$t('inventory.categoriesTab.nameLabel')" required>
-              <UInput v-model="renameFormState.name" size="xl" class="w-full" />
-            </UFormField>
-            <div class="flex justify-end gap-2 pt-2">
-              <UButton color="neutral" variant="outline" size="lg" @click="isRenameModalOpen = false">
-                {{ $t('common.actions.cancel') }}
-              </UButton>
-              <UButton type="submit" color="primary" size="lg">
-                {{ $t('common.actions.save') }}
-              </UButton>
-            </div>
-          </UForm>
-        </div>
-      </template>
-    </UModal>
+    <InventoryCategoryRenameModal
+      v-model:open="isRenameModalOpen"
+      :category-id="renameTarget.categoryId"
+      :initial-name="renameTarget.name"
+      @submit="emit('rename-category', $event)"
+    />
 
     <CommonConfirmDialog
       v-model:open="isDeleteConfirmOpen"

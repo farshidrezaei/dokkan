@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { TabsItem } from '@nuxt/ui'
-import { SaleStatus, type CustomerHistory } from '~/types/domain'
+import type { CustomerHistory } from '~/types/domain'
 import { customerLedgerAdjustmentSchema } from '~/schemas/customer'
 import { validateWithZodSchema } from '~/utils/zodFormValidation'
 import { useCustomers } from '~/composables/useCustomers'
@@ -8,13 +7,6 @@ import { usePrintableDocument } from '~/composables/usePrintableDocument'
 import { useApplicationNotifications } from '~/composables/useApplicationNotifications'
 import { useShopConfigurationStore } from '~/stores/useShopConfigurationStore'
 import { formatPersianCurrency, formatPersianDigits } from '~/utils/persianNumbers'
-import { formatJalaliReadableDate } from '~/utils/jalaliDate'
-
-const enum CustomerHistoryTab {
-  Ledger = 'ledger',
-  Sales = 'sales',
-  Repairs = 'repairs'
-}
 
 const props = defineProps<{
   open: boolean
@@ -34,7 +26,6 @@ const { notifySuccess, notifyError } = useApplicationNotifications()
 
 const history = ref<CustomerHistory | null>(null)
 const isLoading = ref(false)
-const activeHistoryTab = ref<string>(CustomerHistoryTab.Ledger)
 const formState = reactive<{
   entryKind: 'payment' | 'charge'
   amount: number
@@ -45,12 +36,6 @@ const formState = reactive<{
   notes: ''
 })
 const isSubmitting = ref(false)
-
-const historyTabItems = computed<TabsItem[]>(() => [
-  { label: t('customers.ledger.ledgerEntriesTitle'), value: CustomerHistoryTab.Ledger },
-  { label: t('customers.ledger.salesHistoryTitle'), value: CustomerHistoryTab.Sales },
-  { label: t('customers.ledger.repairsHistoryTitle'), value: CustomerHistoryTab.Repairs }
-])
 
 const entryKindOptions = computed(() => [
   { label: t('customers.ledger.recordPayment'), value: 'payment' },
@@ -67,9 +52,7 @@ function buildAdjustmentPayload() {
 }
 
 async function loadHistory(): Promise<void> {
-  if (!props.customerId) {
-    return
-  }
+  if (!props.customerId) return
   isLoading.value = true
   try {
     history.value = await getCustomerHistory(props.customerId)
@@ -91,36 +74,10 @@ watch(
   }
 )
 
-function formatDate(rawIso: string): string {
-  const parsed = new Date(rawIso)
-  return Number.isNaN(parsed.getTime()) ? rawIso : formatJalaliReadableDate(parsed)
-}
-
-function ledgerKindLabel(kind: string): string {
-  if (kind === 'payment') {
-    return t('customers.ledger.paymentEntry')
-  }
-  if (kind === 'charge') {
-    return t('customers.ledger.chargeEntry')
-  }
-  if (kind === 'repair_credit') {
-    return t('customers.ledger.repairCreditEntry')
-  }
-  if (kind === 'sale_credit') {
-    return t('customers.ledger.saleCreditEntry')
-  }
-  return t('customers.ledger.saleVoidReversalEntry')
-}
-
 async function handleAddAdjustment(): Promise<void> {
-  if (!props.customerId) {
-    return
-  }
+  if (!props.customerId) return
   const candidate = buildAdjustmentPayload()
-  const parsed = customerLedgerAdjustmentSchema.safeParse(candidate)
-  if (!parsed.success) {
-    return
-  }
+  if (!customerLedgerAdjustmentSchema.safeParse(candidate).success) return
 
   isSubmitting.value = true
   try {
@@ -228,88 +185,7 @@ async function handleAddAdjustment(): Promise<void> {
             </div>
           </UForm>
 
-          <div class="flex flex-col gap-3 min-w-0">
-            <UTabs
-              v-model="activeHistoryTab"
-              :items="historyTabItems"
-              :content="false"
-              variant="pill"
-              size="md"
-            />
-
-            <template v-if="activeHistoryTab === CustomerHistoryTab.Ledger">
-              <UEmpty
-                v-if="history.ledgerEntries.length === 0"
-                icon="i-lucide-receipt"
-                :title="$t('common.empty.noResults')"
-                variant="subtle"
-              />
-              <div v-else class="flex flex-col gap-1.5 max-h-56 overflow-y-auto overflow-x-hidden">
-                <div
-                  v-for="entry in history.ledgerEntries"
-                  :key="entry.id"
-                  class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-[var(--dk-surface-elevated)] text-sm dk-tabular-numbers"
-                >
-                  <span>{{ ledgerKindLabel(entry.entryKind) }} — {{ formatDate(entry.createdAt) }}</span>
-                  <span class="font-bold">
-                    {{ formatPersianCurrency(entry.amount) }} {{ $t(configurationStore.currencyLabelKey) }}
-                  </span>
-                </div>
-              </div>
-            </template>
-
-            <template v-else-if="activeHistoryTab === CustomerHistoryTab.Sales">
-              <UEmpty
-                v-if="history.recentSales.length === 0"
-                icon="i-lucide-shopping-bag"
-                :title="$t('common.empty.noResults')"
-                variant="subtle"
-              />
-              <div v-else class="flex flex-col gap-1.5 max-h-56 overflow-y-auto overflow-x-hidden">
-                <div
-                  v-for="sale in history.recentSales"
-                  :key="sale.id"
-                  class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-[var(--dk-surface-elevated)] text-sm dk-tabular-numbers"
-                >
-                  <div class="flex items-center gap-2">
-                    <span class="font-semibold">{{ $t('sales.invoicePrefix') }} {{ formatPersianDigits(sale.invoiceNumber) }}</span>
-                    <span class="text-[var(--dk-muted)]">— {{ formatDate(sale.createdAt) }}</span>
-                    <UBadge :color="sale.status === SaleStatus.Voided ? 'error' : 'success'" variant="subtle" size="sm">
-                      {{ sale.status === SaleStatus.Voided ? $t('sales.statusVoided') : $t('sales.statusCompleted') }}
-                    </UBadge>
-                  </div>
-                  <span class="font-bold">
-                    {{ formatPersianCurrency(sale.totalAmount) }} {{ $t(configurationStore.currencyLabelKey) }}
-                  </span>
-                </div>
-              </div>
-            </template>
-
-            <template v-else>
-              <UEmpty
-                v-if="history.repairTickets.length === 0"
-                icon="i-lucide-wrench"
-                :title="$t('common.empty.noResults')"
-                variant="subtle"
-              />
-              <div v-else class="flex flex-col gap-1.5 max-h-56 overflow-y-auto overflow-x-hidden">
-                <div
-                  v-for="ticket in history.repairTickets"
-                  :key="ticket.id"
-                  class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-[var(--dk-surface-elevated)] text-sm dk-tabular-numbers"
-                >
-                  <div class="flex items-center gap-2">
-                    <span class="font-semibold">{{ $t('repairs.ticketPrefix') }} {{ formatPersianDigits(ticket.ticketNumber) }}</span>
-                    <span>— {{ ticket.deviceName }}</span>
-                    <span class="text-[var(--dk-muted)]">({{ formatDate(ticket.receivedAt) }})</span>
-                  </div>
-                  <span class="font-bold">
-                    {{ formatPersianCurrency(ticket.laborFee + ticket.partsTotal) }} {{ $t(configurationStore.currencyLabelKey) }}
-                  </span>
-                </div>
-              </div>
-            </template>
-          </div>
+          <CustomersCustomerHistoryTabs :history="history" />
         </template>
       </div>
     </template>

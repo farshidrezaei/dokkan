@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApplicationNotifications } from '~/composables/useApplicationNotifications'
 import { useIdleLock } from '~/composables/useIdleLock'
 import { useShopBootstrap } from '~/composables/useShopBootstrap'
 import { useShopConfigurationStore } from '~/stores/useShopConfigurationStore'
@@ -6,11 +7,23 @@ import { useShopConfigurationStore } from '~/stores/useShopConfigurationStore'
 const BACKUP_HEALTH_POLL_INTERVAL_MILLISECONDS = 6 * 60 * 60 * 1000
 
 const { t } = useI18n()
+const { notifyError } = useApplicationNotifications()
 const configurationStore = useShopConfigurationStore()
 const { loadBootstrapState, refreshWeeklyBackupHealth } = useShopBootstrap()
+const capturedError = ref<unknown>(null)
 let backupPollTimer: ReturnType<typeof setInterval> | null = null
 
 useIdleLock()
+
+onErrorCaptured((error) => {
+  capturedError.value = error
+  notifyError(error)
+  return false
+})
+
+function resetCapturedError(): void {
+  capturedError.value = null
+}
 
 useHead(() => ({
   title: configurationStore.configuration.shopName || t('application.name')
@@ -64,7 +77,22 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-else>
-      <NuxtLayout>
+      <div
+        v-if="capturedError !== null"
+        class="dk-no-print h-screen flex flex-col items-center justify-center p-8 bg-[var(--dk-background)] gap-4 text-center"
+      >
+        <UIcon name="i-lucide-alert-triangle" class="w-12 h-12 text-[var(--dk-danger)]" />
+        <p class="text-lg font-semibold text-[var(--dk-foreground)]">
+          {{ t('errors.unexpected') }}
+        </p>
+        <UButton
+          color="primary"
+          icon="i-lucide-rotate-cw"
+          :label="t('common.actions.retry')"
+          @click="resetCapturedError"
+        />
+      </div>
+      <NuxtLayout v-else>
         <NuxtPage />
       </NuxtLayout>
       <CommonPrintableReceipt />

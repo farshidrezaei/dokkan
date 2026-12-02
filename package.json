@@ -11,7 +11,9 @@
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
     "validate:i18n": "node scripts/validate-i18n.mjs",
+    "validate:architecture": "node scripts/validate-architecture.mjs",
     "test:unit": "vitest run",
+    "check": "npm run validate:i18n && npm run validate:architecture && npm run typecheck && npm run test:unit",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"

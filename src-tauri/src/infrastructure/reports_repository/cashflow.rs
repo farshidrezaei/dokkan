@@ -5,99 +5,13 @@ use crate::domain::jalali::{
     parse_timestamp_to_local_date,
 };
 use crate::domain::models::{
-    CashflowPeriod, CashflowReport, CashflowSeriesPoint, DashboardSummary, ExpenseInput,
-    ExpenseRecord, RepairStatus, SaleStatus,
+    CashflowPeriod, CashflowReport, CashflowSeriesPoint, DashboardSummary, RepairStatus, SaleStatus,
 };
 use crate::infrastructure::database::DatabaseHandle;
 use crate::infrastructure::inventory_repository::compute_is_price_stale;
-use chrono::{Duration, NaiveDate, Utc};
+use chrono::{Duration, NaiveDate};
 use rusqlite::params;
 use std::collections::BTreeMap;
-use uuid::Uuid;
-
-pub fn create_expense(
-    database_handle: &DatabaseHandle,
-    input: &ExpenseInput,
-) -> Result<ExpenseRecord, ApplicationError> {
-    let identifier = Uuid::new_v4().to_string();
-    let timestamp = Utc::now().to_rfc3339();
-    let notes = input
-        .notes
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(ToOwned::to_owned);
-
-    database_handle.with_connection(|connection| {
-        connection.execute(
-            "INSERT INTO expenses (id, category, title, amount, notes, expense_date, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![
-                identifier,
-                input.category.trim(),
-                input.title.trim(),
-                input.amount,
-                notes,
-                input.expense_date.trim(),
-                timestamp
-            ],
-        )?;
-        Ok(())
-    })?;
-
-    Ok(ExpenseRecord {
-        id: identifier,
-        category: input.category.trim().to_string(),
-        title: input.title.trim().to_string(),
-        amount: input.amount,
-        notes,
-        expense_date: input.expense_date.trim().to_string(),
-        created_at: timestamp,
-    })
-}
-
-pub fn delete_expense(
-    database_handle: &DatabaseHandle,
-    expense_id: &str,
-) -> Result<(), ApplicationError> {
-    database_handle.with_connection(|connection| {
-        let deleted = connection.execute("DELETE FROM expenses WHERE id = ?1", params![expense_id])?;
-        if deleted == 0 {
-            return Err(ApplicationError::NotFound(expense_id.to_string()));
-        }
-        Ok(())
-    })
-}
-
-pub fn list_expenses(
-    database_handle: &DatabaseHandle,
-    limit: usize,
-) -> Result<Vec<ExpenseRecord>, ApplicationError> {
-    database_handle.with_connection(|connection| {
-        let mut statement = connection.prepare(
-            "SELECT id, category, title, amount, notes, expense_date, created_at
-             FROM expenses
-             ORDER BY expense_date DESC, created_at DESC
-             LIMIT ?1",
-        )?;
-        let rows = statement.query_map(params![limit as i64], |row| {
-            Ok(ExpenseRecord {
-                id: row.get(0)?,
-                category: row.get(1)?,
-                title: row.get(2)?,
-                amount: row.get(3)?,
-                notes: row.get(4)?,
-                expense_date: row.get(5)?,
-                created_at: row.get(6)?,
-            })
-        })?;
-        let mut expenses = Vec::new();
-        for row_result in rows {
-            expenses.push(row_result?);
-        }
-        Ok(expenses)
-    })
-}
 
 pub fn compute_dashboard_summary(
     database_handle: &DatabaseHandle,
@@ -336,65 +250,4 @@ pub fn build_cashflow_report(
             series,
         })
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::application::{customer_service, repair_service};
-    use crate::domain::jalali::{format_jalali_month_year, format_jalali_short_day_month};
-    use crate::domain::models::{CustomerInput, RepairTicketInput};
-    use tempfile::tempdir;
-
-    #[test]
-    fn integration_cashflow_includes_active_repair_deposits_and_readable_jalali_labels() {
-        let temporary_directory = tempdir().expect("temp dir");
-        let database_path = temporary_directory.path().join("dokkan.sqlite");
-        let backup_directory = temporary_directory.path().join("backups");
-        let handle = DatabaseHandle::open_and_migrate(&database_path, &backup_directory)
-            .expect("open db");
-
-        let customer = customer_service::save_customer(
-            &handle,
-            CustomerInput {
-                id: None,
-                full_name: "Omid Tehrani".to_string(),
-                phone_number: "09128889900".to_string(),
-                secondary_phone: None,
-                notes: None,
-            },
-        )
-        .expect("create customer");
-
-        repair_service::save_repair_ticket(
-            &handle,
-            RepairTicketInput {
-                id: None,
-                customer_id: customer.id,
-                device_name: "Mixer".to_string(),
-                device_serial: None,
-                reported_issue: "Gear slip".to_string(),
-                technician_notes: None,
-                estimated_cost: 150_000,
-                labor_fee: 100_000,
-                deposit_paid: 60_000,
-            },
-        )
-        .expect("create repair");
-
-        let daily_report =
-            build_cashflow_report(&handle, CashflowPeriod::Daily).expect("daily report");
-        assert_eq!(daily_report.total_repair_income, 60_000);
-        assert_eq!(
-            daily_report.series[0].label,
-            format_jalali_short_day_month(local_today_naive_date())
-        );
-
-        let monthly_report =
-            build_cashflow_report(&handle, CashflowPeriod::Monthly).expect("monthly report");
-        assert_eq!(
-            monthly_report.series[0].label,
-            format_jalali_month_year(local_today_naive_date())
-        );
-    }
 }

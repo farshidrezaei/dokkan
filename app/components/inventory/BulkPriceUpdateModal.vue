@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { TableColumn } from '@nuxt/ui'
 import {
   ConfirmationTier,
   PriceRoundingStrategy,
@@ -15,8 +14,7 @@ import {
 import { validateWithZodSchema } from '~/utils/zodFormValidation'
 import { useInventory } from '~/composables/useInventory'
 import { useApplicationNotifications } from '~/composables/useApplicationNotifications'
-import { useShopConfigurationStore } from '~/stores/useShopConfigurationStore'
-import { formatPersianCurrency, formatPersianDigits } from '~/utils/persianNumbers'
+import { formatPersianDigits } from '~/utils/persianNumbers'
 
 const PERCENTAGE_PRESETS = [5, 10, 15, 20, 30] as const
 
@@ -31,7 +29,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const configurationStore = useShopConfigurationStore()
 const { previewBulkPriceUpdate, applyBulkPriceUpdate } = useInventory()
 const { notifySuccess, notifyError } = useApplicationNotifications()
 
@@ -53,32 +50,9 @@ const categoryOptions = computed(() => [
 
 const roundingOptions = computed(() => [
   { label: t('inventory.bulkModal.roundingOptions.none'), value: PriceRoundingStrategy.None },
-  {
-    label: t('inventory.bulkModal.roundingOptions.nearest1000'),
-    value: PriceRoundingStrategy.Nearest1000
-  },
-  {
-    label: t('inventory.bulkModal.roundingOptions.nearest5000'),
-    value: PriceRoundingStrategy.Nearest5000
-  },
-  {
-    label: t('inventory.bulkModal.roundingOptions.nearest10000'),
-    value: PriceRoundingStrategy.Nearest10000
-  }
-])
-
-const previewColumns = computed<TableColumn<BulkPricePreviewItem>[]>(() => [
-  { accessorKey: 'productName', header: t('inventory.table.product') },
-  {
-    accessorKey: 'currentSellingPrice',
-    header: t('inventory.bulkModal.beforePrice'),
-    meta: { class: { th: 'text-end', td: 'text-end text-[var(--dk-muted)] dk-tabular-numbers' } }
-  },
-  {
-    accessorKey: 'adjustedSellingPrice',
-    header: t('inventory.bulkModal.afterPrice'),
-    meta: { class: { th: 'text-end', td: 'text-end font-bold text-[var(--dk-success)] dk-tabular-numbers' } }
-  }
+  { label: t('inventory.bulkModal.roundingOptions.nearest1000'), value: PriceRoundingStrategy.Nearest1000 },
+  { label: t('inventory.bulkModal.roundingOptions.nearest5000'), value: PriceRoundingStrategy.Nearest5000 },
+  { label: t('inventory.bulkModal.roundingOptions.nearest10000'), value: PriceRoundingStrategy.Nearest10000 }
 ])
 
 function buildPayload() {
@@ -95,10 +69,7 @@ function buildPayload() {
 
 async function handleGeneratePreview(): Promise<void> {
   const payload = buildPayload()
-  const parsed = bulkPriceUpdateSchema.safeParse(payload)
-  if (!parsed.success) {
-    return
-  }
+  if (!bulkPriceUpdateSchema.safeParse(payload).success) return
 
   isLoadingPreview.value = true
   try {
@@ -111,10 +82,9 @@ async function handleGeneratePreview(): Promise<void> {
 }
 
 async function handleConfirmedApply(): Promise<void> {
-  const payload = buildPayload()
   isApplying.value = true
   try {
-    await applyBulkPriceUpdate(payload)
+    await applyBulkPriceUpdate(buildPayload())
     isConfirmDialogOpen.value = false
     notifySuccess('inventory.bulkModal.updatedToast')
     emit('applied')
@@ -166,21 +136,11 @@ watch(
         >
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full min-w-0">
             <UFormField name="categoryId" :label="$t('inventory.bulkModal.categoryScopeLabel')" class="min-w-0">
-              <USelect
-                v-model="formState.categoryId"
-                :items="categoryOptions"
-                size="xl"
-                class="w-full"
-              />
+              <USelect v-model="formState.categoryId" :items="categoryOptions" size="xl" class="w-full" />
             </UFormField>
 
             <UFormField name="roundingStrategy" :label="$t('inventory.bulkModal.roundingLabel')" class="min-w-0">
-              <USelect
-                v-model="formState.roundingStrategy"
-                :items="roundingOptions"
-                size="xl"
-                class="w-full"
-              />
+              <USelect v-model="formState.roundingStrategy" :items="roundingOptions" size="xl" class="w-full" />
             </UFormField>
 
             <UFormField name="percentageChange" :label="$t('inventory.bulkModal.percentageLabel')" class="md:col-span-2 min-w-0">
@@ -217,52 +177,19 @@ watch(
           </div>
 
           <div class="flex justify-end">
-            <UButton
-              type="submit"
-              variant="outline"
-              color="primary"
-              size="lg"
-              icon="i-lucide-eye"
-              :loading="isLoadingPreview"
-            >
+            <UButton type="submit" variant="outline" color="primary" size="lg" icon="i-lucide-eye" :loading="isLoadingPreview">
               {{ $t('inventory.bulkModal.previewButton') }}
             </UButton>
           </div>
         </UForm>
 
-        <div v-if="isLoadingPreview" class="flex flex-col gap-2">
-          <USkeleton class="h-10 w-full" />
-          <USkeleton class="h-10 w-full" />
-          <USkeleton class="h-10 w-full" />
-        </div>
-
-        <div
-          v-else-if="previewItems.length > 0"
-          class="w-full min-w-0 border border-[var(--dk-border)] rounded-xl overflow-x-auto max-h-60 overflow-y-auto"
-        >
-          <UTable :data="previewItems" :columns="previewColumns" sticky>
-            <template #currentSellingPrice-cell="{ row }">
-              {{ formatPersianCurrency(row.original.currentSellingPrice) }}
-            </template>
-            <template #adjustedSellingPrice-cell="{ row }">
-              {{ formatPersianCurrency(row.original.adjustedSellingPrice) }}
-              {{ $t(configurationStore.currencyLabelKey) }}
-            </template>
-          </UTable>
-        </div>
-
-        <UEmpty v-else icon="i-lucide-percent" :title="$t('common.empty.noResults')" variant="subtle" />
+        <InventoryBulkPricePreviewTable :items="previewItems" :is-loading="isLoadingPreview" />
 
         <div class="flex justify-end gap-3 pt-3 border-t border-[var(--dk-border)]">
           <UButton variant="outline" color="neutral" size="lg" @click="emit('update:open', false)">
             {{ $t('common.actions.cancel') }}
           </UButton>
-          <UButton
-            color="primary"
-            size="lg"
-            :disabled="previewItems.length === 0"
-            @click="isConfirmDialogOpen = true"
-          >
+          <UButton color="primary" size="lg" :disabled="previewItems.length === 0" @click="isConfirmDialogOpen = true">
             {{ $t('common.actions.confirm') }}
           </UButton>
         </div>
